@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:backend": "node tests/backend/stack.mjs test",
+    "user:create": "node scripts/create-user.mjs"
   },
   "engines": {
     "node": ">=22.18"
