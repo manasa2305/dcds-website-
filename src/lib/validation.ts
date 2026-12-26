@@ -47,7 +47,11 @@ export const staffForm = z.object({
   name: text("a name"),
   email: z.string().trim().pipe(z.email("Enter a valid email address.")),
   role: roleSchema,
+  /** Left empty when editing: the password stays as it is. */
+  password: z.string().max(72, "Keep this under 72 characters.").refine((value) => !value || value.length >= 8, "Use 8 characters or more.").transform((value) => value || undefined).optional(),
 });
+/** Without a password, a new account couldn't sign in. */
+export const newStaffForm = staffForm.refine((value) => value.password, { path: ["password"], message: "Enter a password." });
 
 export const signInForm = z.object({
   email: z.string().trim().pipe(z.email("Enter a valid email address.")),

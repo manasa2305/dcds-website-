@@ -15,7 +15,7 @@ The [`FRONTEND_INTEGRATION.md`](../FRONTEND_INTEGRATION.md) in the root is Perso
    npx supabase link --project-ref YOUR_PROJECT_REF
    ```
    ```bash
-   npx supabase db push
+   npx supabase db push --remote
    ```
    Or paste the files from `supabase/migrations` into the SQL editor, in order.
 3. Copy `.env.example` to `.env.local` and fill it in, with `NEXT_PUBLIC_API_MODE=live`.
@@ -60,8 +60,7 @@ Everything else is in [API_CONTRACT.md](API_CONTRACT.md).
 
 ## Person 1: what is left
 
-1. **Staff passwords.** *Settings → Add staff member* has no password field, so the account is made but can't sign in. `POST` and `PATCH /api/staff` accept
-   an optional `password` (8 or more characters): add a field and `password?: string` to `StaffInput`. Until then, run `npm run user:create` with the same email.
+1. **Done:** *Settings → Add staff member* sets a password, and editing someone can change it.
 2. **Optional:** participants can now lack an email, phone or college, which arrive as `""`. Your forms still require them.
 3. **Optional:** `department`, `year` and `registrationStatus` arrive on each participant, if you want to show them.
 
