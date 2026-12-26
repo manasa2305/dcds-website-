@@ -1,6 +1,6 @@
 "use client";
 
-import { Boxes, ChevronRight, Gift, Pencil, ScanLine, Users } from "lucide-react";
+import { Boxes, ChevronRight, Gift, Globe, Pencil, ScanLine, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useEvent } from "@/lib/hooks/queries";
@@ -34,6 +34,7 @@ export function EventDetails({ eventId }: { eventId: string }) {
     { href: "/ops/attendance", label: "Attendance", note: "Check people in", icon: ScanLine },
     ...(manager ? [{ href: "/ops/goodies", label: "Goodies inventory", note: "Stock for this event", icon: Boxes }] : []),
     { href: "/ops/distribution", label: "Distribution", note: "Hand out goodies", icon: Gift },
+    ...(manager ? [{ href: `/ops/events/${encodeURIComponent(event.id)}/portal`, label: "Participant portal", note: "Registration, payment, timeline, schedule and rules", icon: Globe }] : []),
   ];
   return (
     <>
