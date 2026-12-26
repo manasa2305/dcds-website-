@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { AttendancePage } from "./attendance/AttendancePage";
 import { ScannerPage } from "./attendance/ScannerPage";
 import { Overview } from "./dashboard/Overview";
+import { GoodiesPage } from "./goodies/GoodiesPage";
 import { EventGate } from "./layout/EventGate";
 import { ParticipantsPage } from "./participants/ParticipantsPage";
 
@@ -11,6 +12,7 @@ import { ParticipantsPage } from "./participants/ParticipantsPage";
 export const OverviewScreen = () => <EventGate>{(event) => <Overview event={event} />}</EventGate>;
 export const AttendanceScreen = () => <EventGate>{(event) => <AttendancePage event={event} />}</EventGate>;
 export const ScannerScreen = () => <EventGate>{(event) => <ScannerPage event={event} />}</EventGate>;
+export const GoodiesScreen = () => <EventGate>{(event) => <GoodiesPage event={event} />}</EventGate>;
 
 export function ParticipantsScreen() {
   const search = useSearchParams().get("q") ?? "";
