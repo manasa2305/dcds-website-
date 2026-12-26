@@ -7,7 +7,7 @@
  *   node tests/backend/stack.mjs test     start, build the site, run the tests, remove everything
  */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,9 +16,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const ports = { gateway: 54921, site: 3947 };
 const net = "eventops-test";
 const names = { db: `${net}-db`, auth: `${net}-auth`, rest: `${net}-rest`, gateway: `${net}-gateway` };
-// Only ever used by these throwaway containers, which listen on this computer alone.
-const secret = "eventops-local-test-secret-not-used-anywhere-else";
-const password = "postgres";
+// Made up afresh on every run, for containers that listen on this computer alone.
+const secret = randomBytes(32).toString("hex");
+const password = randomBytes(16).toString("hex");
 
 const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 function key(role) {
