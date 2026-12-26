@@ -22,7 +22,7 @@ export const participantImport = z.object({
 export const participantQuery = z.object({
   search: z.string().trim().max(100).optional(),
   attendance: z.enum(["PRESENT", "ABSENT"]).optional(),
-  registrationStatus: z.enum(["CONFIRMED", "CANCELLED", "ALL"]).default("CONFIRMED"),
+  registrationStatus: z.enum(["PENDING", "CONFIRMED", "CANCELLED", "ALL"]).default("CONFIRMED"),
   /** Without either of these the whole list comes back. */
   page: pageQuery.shape.page.unwrap().optional(),
   pageSize: pageQuery.shape.pageSize.unwrap().optional(),

@@ -24,8 +24,21 @@ const knownCodes: readonly string[] = [
 
 type Method = "GET" | "POST" | "PATCH" | "DELETE";
 
+/** What went wrong, from an answer that wasn't a success. */
+export function problemIn(status: number, json: unknown): ApiError {
+  const told = errorBody.safeParse(json);
+  if (told.success) {
+    const code = knownCodes.includes(told.data.error.code) ? (told.data.error.code as ApiErrorCode) : (byStatus[status]?.[0] ?? "SERVER");
+    return new ApiError(code, told.data.error.message);
+  }
+  // A 404 that isn't in the agreed form comes from the web server: there is no such route.
+  if (status === 404) return new ApiError("NOT_IMPLEMENTED", "The server doesn't support this yet.");
+  const [code, message] = byStatus[status] ?? ["SERVER", "The server had a problem. Try again in a moment."];
+  return new ApiError(code, message);
+}
+
 /** Success is `{ data }`, failure is `{ error: { code, message } }`. */
-async function request<T>(method: Method, path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+export async function request<T>(method: Method, path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
   const token = await accessToken();
   let response: Response;
   try {
@@ -45,17 +58,7 @@ async function request<T>(method: Method, path: string, schema: z.ZodType<T>, bo
 
   const json: unknown = response.status === 204 ? { data: undefined } : await response.json().catch(() => undefined);
 
-  if (!response.ok) {
-    const told = errorBody.safeParse(json);
-    if (told.success) {
-      const code = knownCodes.includes(told.data.error.code) ? (told.data.error.code as ApiErrorCode) : (byStatus[response.status]?.[0] ?? "SERVER");
-      throw new ApiError(code, told.data.error.message);
-    }
-    // A 404 that isn't in the agreed form comes from the web server: there is no such route.
-    if (response.status === 404) throw new ApiError("NOT_IMPLEMENTED", "The server doesn't support this yet.");
-    const [code, message] = byStatus[response.status] ?? ["SERVER", "The server had a problem. Try again in a moment."];
-    throw new ApiError(code, message);
-  }
+  if (!response.ok) throw problemIn(response.status, json);
 
   const parsed = z.object({ data: schema }).safeParse(json);
   if (!parsed.success) {

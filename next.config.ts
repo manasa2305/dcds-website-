@@ -7,6 +7,7 @@ const config: NextConfig = {
     return [
       { source: "/", destination: "/ops/dashboard", permanent: false },
       { source: "/ops", destination: "/ops/dashboard", permanent: false },
+      { source: "/portal", destination: "/portal/dashboard", permanent: false },
     ];
   },
 };

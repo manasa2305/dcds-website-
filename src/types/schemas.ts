@@ -67,6 +67,8 @@ export const participantSchema = z.object({
   qrToken: z.string(),
   /** Null until the participant is checked in. */
   attendance: attendanceSchema.nullable(),
+  /** What they entered when registering in the portal: team, answers and so on. */
+  details: z.array(z.object({ label: z.string(), value: z.string() })).optional(),
 });
 
 export const attendanceRecordSchema = attendanceSchema.extend({
@@ -164,6 +166,8 @@ export const staffMemberSchema = z.object({
   email: z.string(),
   role: roleSchema,
   assignedEventIds: z.array(id),
+  /** Of those, the ones they may write announcements for. */
+  announcementEventIds: z.array(id).optional(),
 });
 
 export const importResultSchema = z.object({

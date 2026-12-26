@@ -5,6 +5,8 @@ const dateLong = make({ day: "numeric", month: "long", year: "numeric" });
 const dateTime = make({ day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const timeOnly = make({ hour: "numeric", minute: "2-digit" });
 const isoDay = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
+const clock24 = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const number = new Intl.NumberFormat("en-IN");
 
 /** All times are shown in India, whatever the device is set to. */
@@ -20,6 +22,11 @@ export const formatTime = (at: string) => timeOnly.format(new Date(at));
 /** "14:00" to "2:00 pm" */
 export const formatClock = (clock: string) => timeOnly.format(fromIndia("2027-01-01", clock));
 
+/** An instant as a date and time field wants it, in India: "2027-01-20T14:00". */
+export const toField = (at: string | null) => (at ? `${indiaDay(at)}T${clock24.format(new Date(at))}` : "");
+
+export const formatMoney = (value: number) => money.format(value);
+export const formatSize = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 export const formatNumber = (value: number) => number.format(value);
 /** Whole percent. Never rounds up to 100 or down to 0 unless it is exactly that. */
 export function percent(part: number, whole: number) {

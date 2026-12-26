@@ -8,6 +8,8 @@ export const staffInput = z.object({
   email: email.transform((value) => value.toLowerCase()),
   role: z.enum(["ADMIN", "STAFF"]),
   assignedEventIds: z.array(uuid).max(500),
+  /** Among the assigned events, the ones they may write announcements for. Left out: unchanged. */
+  announcementEventIds: z.array(uuid).max(500).optional(),
   /** Optional. Without one the account exists but can't sign in until a password is set. */
   password: password.optional(),
 });

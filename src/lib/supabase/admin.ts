@@ -4,11 +4,16 @@ import { Problem } from "@/lib/utils/errors";
 import { supabaseUrl } from "./config";
 
 /**
- * Uses the service-role key, which ignores every security policy. Only for managing sign-in
- * accounts, which Supabase allows no other way, and only after requireAdmin. Never for records.
+ * The service-role key ignores every security policy, so it is used for two things only:
+ * managing sign-in accounts, after requireAdmin, and putting a receipt that has been checked
+ * into its owner's folder, after requireParticipant. Never for reading or writing records.
  */
-export function accounts() {
+function service(missing: string) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !key) throw new Problem("NOT_IMPLEMENTED", "This server isn't set up to manage sign-in accounts yet. It needs its service-role key.");
-  return createClient(supabaseUrl, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }).auth.admin;
+  if (!supabaseUrl || !key) throw new Problem("NOT_IMPLEMENTED", missing);
+  return createClient(supabaseUrl, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 }
+export const accounts = () => service("This server isn't set up to manage sign-in accounts yet. It needs its service-role key.").auth.admin;
+
+export const RECEIPTS = "payment-receipts";
+export const receiptStore = () => service("This server isn't set up to store receipts yet. It needs its service-role key.").storage.from(RECEIPTS);

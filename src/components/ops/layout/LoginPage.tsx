@@ -1,9 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { isMock } from "@/lib/api";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useForm } from "@/lib/hooks/useForm";
+import { useReady } from "@/lib/hooks/useReady";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { signInForm } from "@/lib/validation";
 import { FilledPrint } from "../brand/FilledPrint";
@@ -12,12 +12,9 @@ import { Button } from "../ui/Button";
 import { FormError, Input } from "../ui/Input";
 import { MockBanner } from "./OpsShell";
 
-const never = () => () => {};
-
 function SignIn() {
   const { signIn } = useAuth();
-  // False until this code is running in the browser, so nobody can press the button too early.
-  const ready = useSyncExternalStore(never, () => true, () => false);
+  const ready = useReady();
   const { errors, failure, pending, formProps } = useForm(signInForm, ({ email, password }) => signIn(email, password));
   return (
     <form {...formProps} className="mt-8 space-y-5">

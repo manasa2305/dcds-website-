@@ -24,6 +24,21 @@ const sentences: Record<string, (m: Record<string, unknown>) => string> = {
   STAFF_ASSIGNED: (m) => `${m.name} assigned`,
   STAFF_REMOVED: (m) => `${m.name} unassigned`,
   ROLE_CHANGED: (m) => `${m.name} is now ${m.to === "ADMIN" ? "an admin" : "check-in staff"}`,
+  ANNOUNCER_CHANGED: (m) => (m.allowed ? "A staff member may now write announcements" : "A staff member may no longer write announcements"),
+  ACCOUNT_LINKED: (m) => `${m.name}'s account linked to their registrations`,
+  PORTAL_REGISTERED: (m) => `${m.name} registered in the portal as ${m.code}`,
+  PORTAL_SETTINGS_CHANGED: () => "Portal settings changed",
+  PAYMENT_SUBMITTED: (m) => `${m.code} sent a payment receipt`,
+  PAYMENT_APPROVED: (m) => `Payment of ${m.code} approved`,
+  PAYMENT_REJECTED: (m) => `Payment of ${m.code} rejected`,
+  CONTENT_SAVED: (m) => `${m.title} saved in the ${m.kind}`,
+  CONTENT_REMOVED: (m) => `${m.title} removed from the ${m.kind}`,
+  CONTENT_REORDERED: (m) => `Order of the ${m.kind} changed`,
+  ANNOUNCEMENT_CREATED: (m) => `Announcement drafted: ${m.title}`,
+  ANNOUNCEMENT_EDITED: (m) => `Announcement edited: ${m.title}`,
+  ANNOUNCEMENT_PUBLISHED: (m) => `Announcement published: ${m.title}`,
+  ANNOUNCEMENT_SCHEDULED: (m) => `Announcement scheduled: ${m.title}`,
+  ANNOUNCEMENT_ARCHIVED: (m) => `Announcement archived: ${m.title}`,
 };
 
 export const toActivity = (row: AuditRow): Activity => ({

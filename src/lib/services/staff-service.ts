@@ -6,10 +6,11 @@ import type { StaffBody } from "@/lib/validations/staff";
 import type { StaffMember } from "@/types";
 import { call, read, readAll } from "./database";
 
-type StaffRow = { id: string; full_name: string; email: string; role: StaffMember["role"]; event_staff: { event_id: string }[] };
-const columns = "id, full_name, email, role, event_staff!event_staff_staff_user_id_fkey(event_id)";
+type StaffRow = { id: string; full_name: string; email: string; role: StaffMember["role"]; event_staff: { event_id: string; can_announce: boolean }[] };
+const columns = "id, full_name, email, role, event_staff!event_staff_staff_user_id_fkey(event_id, can_announce)";
 const toMember = (row: StaffRow): StaffMember => ({
   id: row.id, name: row.full_name, email: row.email, role: row.role, assignedEventIds: row.event_staff.map((item) => item.event_id),
+  announcementEventIds: row.event_staff.filter((item) => item.can_announce).map((item) => item.event_id),
 });
 
 function accountProblem(error: AuthError, email: string): Error {
@@ -20,19 +21,21 @@ function accountProblem(error: AuthError, email: string): Error {
 }
 
 export async function listStaff(db: SupabaseClient): Promise<StaffMember[]> {
-  const rows = await readAll<StaffRow>((from, to) => db.from("profiles").select(columns, { count: "exact" }).order("full_name").order("id").range(from, to));
+  const rows = await readAll<StaffRow>((from, to) => db.from("profiles").select(columns, { count: "exact" }).neq("role", "PARTICIPANT").order("full_name").order("id").range(from, to));
   return rows.map(toMember);
 }
 
 async function getStaff(db: SupabaseClient, id: string): Promise<StaffMember> {
-  const { rows } = await read<StaffRow | null>(db.from("profiles").select(columns).eq("id", id).maybeSingle());
+  const { rows } = await read<StaffRow | null>(db.from("profiles").select(columns).eq("id", id).neq("role", "PARTICIPANT").maybeSingle());
   if (!rows) throw new Problem("NOT_FOUND", "This person no longer has an account.");
   return toMember(rows);
 }
 
 /** Runs as the admin, so the database checks their role again and records who made the change. */
-const setStaff = (db: SupabaseClient, id: string, { name, role, assignedEventIds }: StaffBody) =>
-  call<void>(db, "set_staff", { p_user_id: id, p_name: name, p_role: role, p_event_ids: assignedEventIds });
+async function setStaff(db: SupabaseClient, id: string, { name, role, assignedEventIds, announcementEventIds }: StaffBody) {
+  await call<void>(db, "set_staff", { p_user_id: id, p_name: name, p_role: role, p_event_ids: assignedEventIds });
+  if (announcementEventIds) await call<void>(db, "set_announcer", { p_user_id: id, p_event_ids: announcementEventIds });
+}
 
 export async function createStaff(db: SupabaseClient, input: StaffBody): Promise<StaffMember> {
   const auth = accounts();
