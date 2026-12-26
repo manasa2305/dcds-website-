@@ -1,0 +1,19 @@
+node_modules
+.next
+out
+coverage
+
+# Secrets: only the example file is ever committed
+.env*
+!.env.example
+
+# Generated
+*.tsbuildinfo
+next-env.d.ts
+
+# Local files
+.DS_Store
+*.log
+*.pem
+.vercel
+.claude/settings.local.json
