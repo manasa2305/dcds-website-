@@ -31,7 +31,7 @@ export type IssueInput = {
   /** New for every deliberate issue and the same on a retry, so the backend can ignore repeats. */
   requestId: string;
 };
-export type StaffInput = Pick<StaffMember, "name" | "email" | "role" | "assignedEventIds">;
+export type StaffInput = Pick<StaffMember, "name" | "email" | "role" | "assignedEventIds" | "announcementEventIds">;
 export type ReportFilter = {
   /** "YYYY-MM-DD" in India */
   date?: string;

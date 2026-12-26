@@ -1,4 +1,4 @@
-import { Boxes, CalendarDays, ChartNoAxesColumn, Gift, LayoutGrid, ScanLine, Settings, Users, type LucideIcon } from "lucide-react";
+import { Boxes, CalendarDays, ChartNoAxesColumn, Gift, LayoutGrid, Megaphone, ReceiptText, ScanLine, Settings, Users, type LucideIcon } from "lucide-react";
 import { can, type Permission } from "@/lib/permissions";
 import type { SessionUser } from "@/types";
 
@@ -11,6 +11,8 @@ export const nav: Item[] = [
   { href: "/ops/attendance", label: "Attendance", icon: ScanLine },
   { href: "/ops/goodies", label: "Goodies inventory", icon: Boxes, needs: "inventory:view" },
   { href: "/ops/distribution", label: "Distribution", icon: Gift },
+  { href: "/ops/payments", label: "Payments", icon: ReceiptText, needs: "payments:review" },
+  { href: "/ops/announcements", label: "Announcements", icon: Megaphone },
   { href: "/ops/reports", label: "Reports", icon: ChartNoAxesColumn, needs: "reports:view" },
   { href: "/ops/settings", label: "Settings", icon: Settings },
 ];

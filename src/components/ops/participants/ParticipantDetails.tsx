@@ -31,7 +31,7 @@ export function ParticipantDetails({ participant: p, onClose, onEdit, onDelete }
           </div>
         </div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 [overflow-wrap:anywhere]">
-          {[["Participant ID", p.code], ["Registration number", p.registrationNumber], ["Email", p.email], ["Phone", p.phone], ["College", p.college]].map(([term, value]) => (
+          {[["Participant ID", p.code], ["Registration number", p.registrationNumber], ["Email", p.email], ["Phone", p.phone], ["College", p.college], ...(p.details ?? []).map((d) => [d.label, d.value])].map(([term, value]) => (
             <div key={term} className="contents"><dt className="text-muted">{term}</dt><dd>{value}</dd></div>
           ))}
         </dl>

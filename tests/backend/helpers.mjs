@@ -18,11 +18,54 @@ export async function person(role, name = `Test ${role} ${randomBytes(3).toStrin
   const password = randomUUID();
   const made = await service.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: name } });
   assert.ifError(made.error);
-  if (role === "ADMIN") assert.ifError((await service.from("profiles").update({ role }).eq("id", made.data.user.id)).error);
+  if (role !== "PARTICIPANT") assert.ifError((await service.from("profiles").update({ role }).eq("id", made.data.user.id)).error);
   const signedIn = await createClient(url, anonKey, quiet).auth.signInWithPassword({ email, password });
   assert.ifError(signedIn.error);
   const token = signedIn.data.session.access_token;
   return { id: made.data.user.id, name, email, password, token, session: signedIn.data.session, api: api(token), db: direct(token) };
+}
+
+/** Waits for the email Supabase sends to an address, and gives the link in it. */
+export async function linkFor(email) {
+  const { MAILBOX_URL } = process.env;
+  for (let i = 0; i < 50; i++) {
+    const { messages } = await (await fetch(`${MAILBOX_URL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
+    if (messages.length) {
+      const { HTML } = await (await fetch(`${MAILBOX_URL}/api/v1/message/${messages[0].ID}`)).json();
+      return HTML.match(/href="([^"]+)"/)[1].replaceAll("&amp;", "&");
+    }
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  throw new Error(`No email came for ${email}`);
+}
+export const signupInput = (over = {}) => {
+  const password = `${randomUUID()}a1`;
+  return { name: `Portal ${randomBytes(3).toString("hex")}`, email: `${randomUUID()}@example.com`, phone: "+91 98765 43210", college: "Test College", department: "Computer Science", year: "2", password, confirmPassword: password, ...over };
+};
+/** Signs up through the portal, opens the link in the email and signs in, as a person would. */
+export async function participant(over) {
+  const input = signupInput(over);
+  const made = await api()("POST", "/api/portal/signup", input);
+  assert.equal(made.status, 201, JSON.stringify(made.json));
+  await fetch(await linkFor(input.email), { redirect: "manual" });
+  const { data, error } = await createClient(url, anonKey, quiet).auth.signInWithPassword({ email: input.email, password: input.password });
+  assert.ifError(error);
+  const token = data.session.access_token;
+  return { ...input, id: data.user.id, token, session: data.session, api: api(token), db: direct(token) };
+}
+
+/** The smallest files of each kind that hold together. */
+export const files = {
+  png: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"),
+  pdf: Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"),
+};
+export async function upload(token, path, bytes, { name = "receipt.png", type = "image/png", reference } = {}) {
+  const form = new FormData();
+  if (bytes) form.set("receipt", new File([bytes], name, { type }));
+  if (reference) form.set("reference", reference);
+  const response = await fetch(API_URL + path, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form });
+  const json = await response.json();
+  return { status: response.status, json, data: json.data, code: json.error?.code };
 }
 
 /** Calls the API. `schema`, when given, is Person 1's own definition of the answer. */

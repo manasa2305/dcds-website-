@@ -36,14 +36,17 @@ export function OpsShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const signedOut = session.error instanceof ApiError && session.error.code === "UNAUTHENTICATED";
+  // Only a participant account is refused here. They have a portal of their own.
+  const elsewhere = session.error instanceof ApiError && session.error.code === "FORBIDDEN";
   useEffect(() => {
     if (signedOut) router.replace("/ops/login");
-  }, [signedOut, router]);
+    if (elsewhere) router.replace("/portal/dashboard");
+  }, [signedOut, elsewhere, router]);
 
   if (!session.data) {
     return (
       <main className="grid min-h-dvh place-items-center">
-        {session.error && !signedOut ? (
+        {session.error && !signedOut && !elsewhere ? (
           <Failed error={session.error} retry={() => void session.refetch()} />
         ) : (
           <div role="status"><Mark className="h-20 w-auto animate-pulse" /><span className="sr-only">Loading</span></div>

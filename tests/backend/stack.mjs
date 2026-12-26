@@ -1,5 +1,5 @@
 /**
- * Runs Supabase's own database, sign-in and API servers in Docker, without the Supabase
+ * Runs Supabase's own database, sign-in, API and file servers, and a mailbox that catches every email, in Docker, without the Supabase
  * CLI, and applies the migrations. Everything is thrown away by `stop`.
  *
  *   node tests/backend/stack.mjs up       start, and print the settings for .env.local
@@ -13,9 +13,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
-const ports = { gateway: 54921, site: 3947 };
+const ports = { gateway: 54921, mailbox: 54924, site: 3947 };
 const net = "eventops-test";
-const names = { db: `${net}-db`, auth: `${net}-auth`, rest: `${net}-rest`, gateway: `${net}-gateway` };
+const names = { db: `${net}-db`, auth: `${net}-auth`, rest: `${net}-rest`, storage: `${net}-storage`, mail: `${net}-mail`, gateway: `${net}-gateway` };
 // Made up afresh on every run, for containers that listen on this computer alone.
 const secret = randomBytes(32).toString("hex");
 const password = randomBytes(16).toString("hex");
@@ -25,6 +25,7 @@ function key(role) {
   const body = `${part({ alg: "HS256", typ: "JWT" })}.${part({ role, iss: "supabase", iat: 1_700_000_000, exp: 2_000_000_000 })}`;
   return `${body}.${createHmac("sha256", secret).update(body).digest("base64url")}`;
 }
+export const mailbox = `http://127.0.0.1:${ports.mailbox}`;
 export const settings = {
   NEXT_PUBLIC_API_MODE: "live",
   NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${ports.gateway}`,
@@ -57,26 +58,38 @@ export async function up() {
   const run = (name, ...args) => docker("run", "-d", "--name", name, "--network", net, ...args);
   run(names.db, "-e", `POSTGRES_PASSWORD=${password}`, "-e", `JWT_SECRET=${secret}`, "supabase/postgres:17.6.1.011");
   await until("The database", () => sql("select 1 from pg_roles where rolname = 'authenticator'", "supabase_admin").trim() === "1");
-  sql(`alter user authenticator password '${password}'; alter user supabase_auth_admin password '${password}';`, "supabase_admin");
+  sql(`alter user authenticator password '${password}'; alter user supabase_auth_admin password '${password}'; alter user supabase_storage_admin password '${password}';`, "supabase_admin");
 
+  run(names.mail, "-p", `127.0.0.1:${ports.mailbox}:8025`, "axllent/mailpit:v1.27");
   run(names.auth,
     "-e", "GOTRUE_API_HOST=0.0.0.0", "-e", "GOTRUE_API_PORT=9999", "-e", `API_EXTERNAL_URL=${settings.NEXT_PUBLIC_SUPABASE_URL}`,
     "-e", "GOTRUE_DB_DRIVER=postgres", "-e", `GOTRUE_DB_DATABASE_URL=postgres://supabase_auth_admin:${password}@${names.db}:5432/postgres`,
     "-e", "GOTRUE_SITE_URL=http://localhost:3000", "-e", `GOTRUE_JWT_SECRET=${secret}`, "-e", "GOTRUE_JWT_EXP=3600",
     "-e", "GOTRUE_JWT_AUD=authenticated", "-e", "GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated", "-e", "GOTRUE_JWT_ADMIN_ROLES=service_role",
-    "-e", "GOTRUE_EXTERNAL_EMAIL_ENABLED=true", "-e", "GOTRUE_MAILER_AUTOCONFIRM=true", "-e", "GOTRUE_DISABLE_SIGNUP=false",
+    "-e", "GOTRUE_EXTERNAL_EMAIL_ENABLED=true", "-e", "GOTRUE_MAILER_AUTOCONFIRM=false", "-e", "GOTRUE_DISABLE_SIGNUP=false",
+    "-e", `GOTRUE_URI_ALLOW_LIST=http://localhost:3000/**,http://127.0.0.1:${ports.site}/**`, "-e", "GOTRUE_PASSWORD_MIN_LENGTH=8",
+    "-e", `GOTRUE_SMTP_HOST=${names.mail}`, "-e", "GOTRUE_SMTP_PORT=1025", "-e", "GOTRUE_SMTP_ADMIN_EMAIL=eventops@example.com", "-e", "GOTRUE_SMTP_SENDER_NAME=DSCS EventOps",
+    "-e", "GOTRUE_SMTP_MAX_FREQUENCY=1s", "-e", "GOTRUE_RATE_LIMIT_EMAIL_SENT=10000", "-e", "GOTRUE_MAILER_EXTERNAL_HOSTS=127.0.0.1",
+    ...["CONFIRMATION", "RECOVERY", "EMAIL_CHANGE", "INVITE"].flatMap((mail) => ["-e", `GOTRUE_MAILER_URLPATHS_${mail}=/auth/v1/verify`]),
     "supabase/gotrue:v2.180.0");
-  // What Supabase puts in front of the two servers: /auth/v1 and /rest/v1 on one address, open to browsers on any site.
+  // What Supabase puts in front of its servers: /auth/v1, /rest/v1 and /storage/v1 on one address, open to browsers on any site.
   const conf = `events{} http{ resolver 127.0.0.11; client_max_body_size 20m; large_client_header_buffers 4 32k; server{ listen 80;
     proxy_hide_header Access-Control-Allow-Origin; add_header Access-Control-Allow-Origin * always;
-    add_header Access-Control-Allow-Headers "authorization, apikey, content-type, x-client-info, x-supabase-api-version" always;
+    add_header Access-Control-Allow-Headers "authorization, apikey, content-type, x-client-info, x-supabase-api-version, x-upsert, cache-control" always;
     add_header Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE" always;
     if ($request_method = OPTIONS) { return 204; }
     location /auth/v1/ { set $a ${names.auth}; rewrite ^/auth/v1/(.*)$ /$1 break; proxy_pass http://$a:9999; }
-    location /rest/v1/ { set $r ${names.rest}; rewrite ^/rest/v1/(.*)$ /$1 break; proxy_pass http://$r:3000; } } }`;
+    location /rest/v1/ { set $r ${names.rest}; rewrite ^/rest/v1/(.*)$ /$1 break; proxy_pass http://$r:3000; }
+    location /storage/v1/ { set $s ${names.storage}; rewrite ^/storage/v1/(.*)$ /$1 break; proxy_pass http://$s:5000; } } }`;
   run(names.gateway, "-p", `127.0.0.1:${ports.gateway}:80`, "nginx:alpine", "sh", "-c", `echo '${conf}' > /etc/nginx/nginx.conf && nginx -g 'daemon off;'`);
   const answers = (path) => async () => (await fetch(settings.NEXT_PUBLIC_SUPABASE_URL + path, { headers: { apikey: settings.NEXT_PUBLIC_SUPABASE_ANON_KEY } })).ok;
   await until("Supabase Auth", answers("/auth/v1/health"));
+
+  // Before the migrations: it makes the storage tables that they refer to.
+  run(names.storage, "-e", `ANON_KEY=${settings.NEXT_PUBLIC_SUPABASE_ANON_KEY}`, "-e", `SERVICE_KEY=${settings.SUPABASE_SERVICE_ROLE_KEY}`, "-e", `AUTH_JWT_SECRET=${secret}`,
+    "-e", `DATABASE_URL=postgres://supabase_storage_admin:${password}@${names.db}:5432/postgres`, "-e", `POSTGREST_URL=http://${names.rest}:3000`, "-e", "FILE_SIZE_LIMIT=52428800",
+    "-e", "STORAGE_BACKEND=file", "-e", "FILE_STORAGE_BACKEND_PATH=/var/lib/storage", "-e", "TENANT_ID=local", "-e", "REGION=local", "-e", "GLOBAL_S3_BUCKET=local", "supabase/storage-api:v1.28.0");
+  await until("Supabase Storage", answers("/storage/v1/status"));
 
   // As "postgres", the role that applies migrations in a hosted project.
   const folder = join(root, "supabase/migrations");
@@ -88,7 +101,7 @@ export async function up() {
 }
 
 async function test() {
-  const env = { ...process.env, ...settings, API_URL: `http://127.0.0.1:${ports.site}` };
+  const env = { ...process.env, ...settings, MAILBOX_URL: mailbox, API_URL: `http://127.0.0.1:${ports.site}` };
   const next = join(root, "node_modules/next/dist/bin/next");
   let site;
   try {
@@ -109,6 +122,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (command === "up") {
     await up();
     console.log(Object.entries(settings).map(([name, value]) => `${name}=${value}`).join("\n"));
+    // Not on standard output, which is written to .env.local.
+    console.error(`Emails, such as the one that confirms a new account, arrive at ${mailbox}`);
   } else if (command === "stop") stop();
   else if (command === "test") await test();
   else {
