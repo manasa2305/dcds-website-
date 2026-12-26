@@ -11,6 +11,7 @@ PostgreSQL on Supabase. The migrations in `supabase/migrations` are the source o
 | `…0500_attendance` | Check-in functions |
 | `…0600_goodies` | Inventory and distribution functions |
 | `…0700_statistics` | Dashboard figures, and who may call which function |
+| `20261227…` (four files) | The participant portal. See [PARTICIPANT_PORTAL_IMPLEMENTATION.md](PARTICIPANT_PORTAL_IMPLEMENTATION.md#database-changes) |
 
 ## Tables
 
@@ -30,7 +31,7 @@ erDiagram
 
 | Table | Holds | Constraints that matter |
 | --- | --- | --- |
-| `profiles` | Name, email and role of each account | `id` is the Supabase Auth user. `role` starts as `STAFF` |
+| `profiles` | Name, email and role of each account | `id` is the Supabase Auth user. `role` starts as `PARTICIPANT`; an admin makes staff and admins |
 | `events` | Events | End after start, capacity above 0 |
 | `participants` | People, once each | `identity_key` unique: email and name, or phone and name |
 | `event_registrations` | A person in an event, with their code and QR token | Unique: person in an event, registration number in an event (any case), code in an event, QR token |

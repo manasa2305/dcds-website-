@@ -3,6 +3,8 @@
 Every endpoint in `src/app/api`. The shapes the screens rely on are defined once, in
 [`src/types/schemas.ts`](../src/types/schemas.ts), and the tests check the real answers against them.
 
+The participant portal's endpoints are in [PARTICIPANT_PORTAL_API.md](PARTICIPANT_PORTAL_API.md). Participant accounts get 403 from everything on this page.
+
 ## Rules for every endpoint
 
 **Signing in.** Send the Supabase session, either as `Authorization: Bearer <access token>` or in the
