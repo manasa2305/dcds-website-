@@ -108,7 +108,7 @@ ones, and nothing is shown when there are none. **There is no scoreboard**, beca
 
 | Portal | |
 | --- | --- |
-| `/` | Front page: participants go one way, organisers the other |
+| `/` | Front page: the sign-in form with a Participant, Organiser and Admin choice. Anyone still signed in goes to their dashboard |
 | `/portal/login`, `signup`, `forgot-password`, `reset-password` | Open to everyone |
 | `/portal/login` and `/ops/login` | The same sign-in page, with a Participant, Organiser and Admin choice. The choice grants nothing: the account's role decides where someone lands |
 | `/portal/dashboard` | Counts, what needs doing, my events, announcements, dates coming up |

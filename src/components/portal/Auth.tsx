@@ -3,7 +3,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError, isMock, messageOf } from "@/lib/api";
 import { portalApi } from "@/lib/api/portal";
 import { useAuth } from "@/lib/hooks/useAuth";
@@ -68,6 +68,11 @@ function Resend({ email }: { email: string }) {
 
 const people = [["participant", "Participant"], ["organiser", "Organiser"], ["admin", "Admin"]] as const;
 type Who = (typeof people)[number][0];
+const about: Record<Who, string> = {
+  participant: "Register for events, send your payment receipt and get your pass.",
+  organiser: "For the organising committee. Check people in and hand out goodies.",
+  admin: "Manage events, payments, announcements and staff.",
+};
 const lines: Record<Who, string> = { participant: "Register. Turn up. Capture the flag.", organiser: "Every event, from door to goodie bag.", admin: "The whole event, in one place." };
 
 function DemoSignIn({ who }: { who: Who }) {
@@ -85,10 +90,16 @@ function DemoSignIn({ who }: { who: Who }) {
  * One page for everyone. The choice only changes the words and links around the form: what
  * someone may do comes from their account's role, which the server checks.
  */
-export function LoginScreen({ start }: { start: Who }) {
+export function LoginScreen({ start, home }: { start: Who; /** The front page, which people also open while signed in. */ home?: boolean }) {
   const [who, setWho] = useState<Who>(start);
   const query = useSearchParams();
-  const { signIn } = useAuth();
+  const { signIn, resume } = useAuth();
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!home || resumed.current) return;
+    resumed.current = true;
+    void resume("/portal/dashboard");
+  }, [home, resume]);
   const ready = useReady();
   const [unconfirmed, setUnconfirmed] = useState<string>();
   const { errors, failure, pending, formProps } = useForm(signInForm, async ({ email, password }) => {
@@ -108,6 +119,7 @@ export function LoginScreen({ start }: { start: Who }) {
           <button key={id} type="button" aria-pressed={who === id} onClick={() => setWho(id)} className="min-h-11 rounded-full px-2 transition-colors hover:bg-white aria-pressed:bg-obsidian aria-pressed:font-medium aria-pressed:text-white">{label}</button>
         ))}
       </div>
+      <p className="mt-4 min-h-12 text-muted">{about[who]}</p>
       {notice && <p role="status" className="mt-6 border-l-2 border-obsidian py-1 pl-4 font-medium">{notice}</p>}
       {isMock ? <DemoSignIn who={who} /> : (
         <>
