@@ -8,6 +8,7 @@ import { DistributionPage } from "./distribution/DistributionPage";
 import { GoodiesPage } from "./goodies/GoodiesPage";
 import { EventGate } from "./layout/EventGate";
 import { ParticipantsPage } from "./participants/ParticipantsPage";
+import { ReportsPage } from "./reports/ReportsPage";
 
 /** The pages about one event, each given the current one. Kept here so the routes can stay server components with titles. */
 export const OverviewScreen = () => <EventGate>{(event) => <Overview event={event} />}</EventGate>;
@@ -15,6 +16,7 @@ export const AttendanceScreen = () => <EventGate>{(event) => <AttendancePage eve
 export const ScannerScreen = () => <EventGate>{(event) => <ScannerPage event={event} />}</EventGate>;
 export const GoodiesScreen = () => <EventGate>{(event) => <GoodiesPage event={event} />}</EventGate>;
 export const DistributionScreen = () => <EventGate>{(event) => <DistributionPage event={event} />}</EventGate>;
+export const ReportsScreen = () => <EventGate>{(event) => <ReportsPage event={event} />}</EventGate>;
 
 export function ParticipantsScreen() {
   const search = useSearchParams().get("q") ?? "";
