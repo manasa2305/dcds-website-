@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+/* Tokens come from the DSCS website. See DESIGN_SYSTEM.md before adding a value. */
+@theme {
+  --color-obsidian: #050505;
+  --color-carbon: #111111;
+  --color-muted: #595959;
+  --color-edge: #8a8a8a;
+  --color-silver: #bdbdbd;
+  --color-line: #dcdcdc;
+  --color-wash: #e9e9e9;
+  --color-studio: #f1f1f1;
+  --font-display: var(--font-hubot), sans-serif;
+  --font-sans: var(--font-mona), sans-serif;
+  --radius-field: 10px;
+  --radius-card: 14px;
+  --ease-dscs: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-studio);
+    color: var(--color-obsidian);
+    -webkit-font-smoothing: antialiased;
+    overflow-y: scroll;
+  }
+  /* A dialog has the page to itself. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+  body {
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-obsidian);
+    color: #fff;
+  }
+  button:enabled,
+  select:enabled,
+  summary,
+  label:has(input:enabled:is([type="checkbox"], [type="file"])) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .display {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 680;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    text-wrap: balance;
+  }
+  /* Large numbers. Hubot's only zero is slashed and reads as a theta at this size, so these use Mona at the same width. */
+  .figure {
+    font-stretch: 125%;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+    transition: text-underline-offset 0.2s;
+  }
+  .link:hover {
+    text-underline-offset: 0.5em;
+  }
+  .field {
+    width: 100%;
+    min-height: 2.75rem;
+    border: 1.5px solid var(--color-edge);
+    border-radius: var(--radius-field);
+    background: #fff;
+    padding: 0.55em 0.85em;
+    color: var(--color-obsidian);
+  }
+  .field:focus {
+    border-color: var(--color-obsidian);
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-obsidian);
+    border-width: 2.5px;
+  }
+  .field::placeholder {
+    color: var(--color-muted);
+  }
+
+  /* Refused scans. Stripes set them apart from the solid black of a success without relying on colour. */
+  .hatched {
+    background: repeating-linear-gradient(-45deg, #fff 0 14px, var(--color-wash) 14px 28px);
+  }
+
+  .sheet {
+    transition:
+      translate 0.35s var(--ease-dscs),
+      opacity 0.25s;
+  }
+  .sheet::backdrop {
+    background: rgb(5 5 5 / 0.55);
+  }
+  @starting-style {
+    .sheet[open] {
+      opacity: 0;
+      translate: var(--from, 0 1rem);
+    }
+  }
+
+  /* The mobile menu comes down over the page, as on the website. */
+  .ops-menu {
+    clip-path: inset(0);
+    transition: clip-path 0.45s cubic-bezier(0.7, 0, 0.2, 1);
+  }
+  @starting-style {
+    .ops-menu[open] {
+      clip-path: inset(0 0 100% 0);
+    }
+  }
+
+  .print-line {
+    transition: stroke-dashoffset 0.9s var(--ease-dscs);
+  }
+
+  .placeholder {
+    border-radius: 6px;
+    background: var(--color-wash);
+    animation: waiting 1.4s ease-in-out infinite alternate;
+  }
+
+  /*
+   * One table, two shapes. On a phone every row becomes a block and every cell a line
+   * with its column title, so nothing scrolls sideways.
+   */
+  @media (max-width: 47.99rem) {
+    .stack-table,
+    .stack-table :is(tbody, tr, td) {
+      display: block;
+    }
+    .stack-table thead {
+      display: none;
+    }
+    .stack-table tr {
+      padding: 1rem 1.25rem;
+    }
+    .stack-table td {
+      display: flex;
+      justify-content: space-between;
+      gap: 1.5rem;
+      padding: 0.2rem 0;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+    .stack-table td::before {
+      content: attr(data-label);
+      flex: none;
+      color: var(--color-muted);
+    }
+    .stack-table td[data-lead] {
+      justify-content: flex-start;
+      padding-bottom: 0.4rem;
+      text-align: left;
+    }
+    .stack-table td:is([data-lead], [data-label=""])::before {
+      content: none;
+    }
+  }
+}
+
+@keyframes waiting {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
