@@ -16,7 +16,22 @@ export function useAuth() {
     router.replace(page);
   };
 
+  // The account's own role decides where to go, whatever was chosen on the sign-in page.
+  const enterByRole = async (next: string) => {
+    const participant = await (await getApi()).getSession().then(() => false, (problem: unknown) => {
+      if (problem instanceof ApiError && problem.code === "FORBIDDEN") return true;
+      throw problem;
+    });
+    enter(participant ? next : undefined);
+  };
+
   return {
+    /** Takes someone who is still signed in to their dashboard. Does nothing for anyone else. */
+    resume: async (next: string) => {
+      const session = (await supabase()?.auth.getSession())?.data.session;
+      // If the session has ended or the server can't be reached, the form is there to try again.
+      if (session) await enterByRole(next).catch(() => undefined);
+    },
     /** `next` is for participants. Organisers always start at their dashboard. */
     signIn: async (email: string, password: string, next: string) => {
       const auth = supabase()?.auth;
@@ -29,9 +44,8 @@ export function useAuth() {
           ? new ApiError("UNAUTHENTICATED", "That email and password don't match an account.")
           : new ApiError("NETWORK", "Couldn't sign in. Check the connection and try again.");
       }
-      // The account's own role decides where to go, whatever was chosen on the sign-in page.
-      const participant = await (await getApi()).getSession().then(() => false, (problem: unknown) => problem instanceof ApiError && problem.code === "FORBIDDEN");
-      enter(participant ? next : undefined);
+      // They are signed in by now, so if the role can't be read, let the dashboard open and say why.
+      await enterByRole(next).catch(() => enter());
     },
     signInToDemo: (id: MockUserId) => {
       mockSession.start(id);

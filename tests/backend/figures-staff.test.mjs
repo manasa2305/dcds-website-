@@ -104,7 +104,10 @@ describe("staff accounts", () => {
     assert.equal((await demote(w.admin, w.admin)).status, 422);
     const [a, b] = await Promise.all([person("ADMIN"), person("ADMIN")]);
     const answers = await Promise.all([demote(a, b), demote(b, a)]);
-    assert.deepEqual(answers.map((r) => r.status).sort(), [200, 403]);
+    const [won, lost] = answers.map((r) => r.status).sort();
+    assert.equal(won, 200);
+    // Whoever is second is no longer an admin. Depending on when that is noticed, they are refused or can't see the other account.
+    assert.ok([403, 404].includes(lost), `the second answer was ${lost}`);
   });
 
   test("the list is there for the settings page", async () => {
