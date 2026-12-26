@@ -9,7 +9,7 @@ import { Button } from "../ui/Button";
 const QUIET = 4;
 
 /** The code holds only the token: no name or number can be read from a photo of it. */
-export function QRPass({ participant }: { participant: Participant }) {
+export function QRPass({ participant }: { participant: Pick<Participant, "name" | "code" | "qrToken"> }) {
   const { size, path } = useMemo(() => {
     const { modules } = QRCode.create(participant.qrToken, { errorCorrectionLevel: "M" });
     let d = "";
