@@ -1,0 +1,20 @@
+# For the Supabase CLI: `supabase start` runs everything locally, `supabase db push` applies the migrations.
+project_id = "dcds-website"
+
+[api]
+port = 54321
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+# seed.sql needs an admin first, so it is run by hand. See docs/FRONTEND_INTEGRATION.md.
+[db.seed]
+enabled = false
+
+[auth]
+site_url = "http://localhost:3000"
+# Admins make the accounts. Turn sign-ups off in the hosted project too.
+enable_signup = false
