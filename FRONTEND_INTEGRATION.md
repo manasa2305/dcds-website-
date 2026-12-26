@@ -180,6 +180,6 @@ Exports escape cells that a spreadsheet would run as a formula. Please keep that
 | Person 3 | `src/lib/csv/**` |
 | Shared, change together | `src/types/**`, `src/lib/supabase/client.ts`, `package.json`, `next.config.ts` |
 
-**The public website** isn't in this repository. When it arrives, put it in a sibling group such as `src/app/(site)/` with its own root layout, and remove the `/` redirect in `next.config.ts`. `(ops)` has its own `<html>`, fonts and CSS, so neither can affect the other.
+**The public website** isn't in this repository. When it arrives, put it in a sibling group such as `src/app/(site)/` with its own root layout, and take over `/` from `src/app/(portal)/page.tsx`. `(ops)` has its own `<html>`, fonts and CSS, so neither can affect the other.
 
 **Dependencies** beyond the agreed stack: `@tanstack/react-query` (caching, refetching, and keeping each event's data under its own key), `@supabase/ssr` (session cookies) and `react-is` (needed by Recharts). TypeScript is on 6.0, not the website's 7, because the ESLint tools don't support 7 yet; ESLint is on 9 for the Next.js config's plugins. `@zxing/library` asks for Node 24, but only for its own tooling: it runs in the browser and builds on Node 22.
