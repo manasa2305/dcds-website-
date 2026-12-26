@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { isMock } from "@/lib/api";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useForm } from "@/lib/hooks/useForm";
@@ -11,15 +12,19 @@ import { Button } from "../ui/Button";
 import { FormError, Input } from "../ui/Input";
 import { MockBanner } from "./OpsShell";
 
+const never = () => () => {};
+
 function SignIn() {
   const { signIn } = useAuth();
+  // False until this code is running in the browser, so nobody can press the button too early.
+  const ready = useSyncExternalStore(never, () => true, () => false);
   const { errors, failure, pending, formProps } = useForm(signInForm, ({ email, password }) => signIn(email, password));
   return (
     <form {...formProps} className="mt-8 space-y-5">
       <Input label="Email" name="email" type="email" autoComplete="username" error={errors.email} />
       <Input label="Password" name="password" type="password" autoComplete="current-password" error={errors.password} />
       <FormError>{failure ?? (isSupabaseConfigured ? undefined : "Sign-in isn't set up on this site yet. The Supabase settings are missing.")}</FormError>
-      <Button type="submit" size="lg" className="w-full" disabled={!isSupabaseConfigured} pending={pending && "Signing in"}>Sign in</Button>
+      <Button type="submit" size="lg" className="w-full" disabled={!isSupabaseConfigured || !ready} pending={pending && "Signing in"}>Sign in</Button>
       <p className="text-sm text-muted">Accounts are created by an admin. Ask one if you can&apos;t get in.</p>
     </form>
   );

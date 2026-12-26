@@ -34,5 +34,7 @@ export function useForm<S extends z.ZodType>(schema: S, send: (values: z.output<
     }
   };
 
-  return { errors, failure, pending, formProps: { onSubmit, noValidate: true } };
+  // "post" only matters if the browser sends the form itself, because this code hasn't loaded.
+  // The default, "get", would put what was typed, passwords included, in the page's address.
+  return { errors, failure, pending, formProps: { onSubmit, noValidate: true, method: "post" } };
 }
