@@ -18,8 +18,9 @@ export function StaffForm({ member, events, onClose }: { member?: StaffMember; e
   const toast = useToast();
   const [role, setRole] = useState<Role>(member?.role ?? "STAFF");
   const [assigned, setAssigned] = useState(member?.assignedEventIds ?? []);
+  const [announcing, setAnnouncing] = useState(member?.announcementEventIds ?? []);
   const { errors, failure, pending, formProps } = useForm(staffForm, async (values) => {
-    await save.mutateAsync({ ...values, assignedEventIds: values.role === "ADMIN" ? [] : assigned });
+    await save.mutateAsync({ ...values, assignedEventIds: values.role === "ADMIN" ? [] : assigned, announcementEventIds: values.role === "ADMIN" ? [] : announcing.filter((id) => assigned.includes(id)) });
     toast(`${values.name} ${member ? "saved" : "added"}`);
     onClose();
   });
@@ -34,10 +35,18 @@ export function StaffForm({ member, events, onClose }: { member?: StaffMember; e
             <fieldset>
               <legend className="mb-1.5 font-medium">Events</legend>
               {events.map(({ id, name }) => (
-                <label key={id} className="flex min-h-11 items-center gap-3 border-b border-line last:border-0">
+                <div key={id} className="flex flex-wrap items-center justify-between gap-x-6 border-b border-line last:border-0">
+                <label className="flex min-h-11 items-center gap-3">
                   <input type="checkbox" checked={assigned.includes(id)} onChange={(e) => setAssigned(e.target.checked ? [...assigned, id] : assigned.filter((other) => other !== id))} className="size-5 accent-obsidian" />
                   {name}
                 </label>
+                {assigned.includes(id) && (
+                  <label className="flex min-h-11 items-center gap-2 text-sm text-muted">
+                    <input type="checkbox" aria-label={`Can write announcements for ${name}`} checked={announcing.includes(id)} onChange={(e) => setAnnouncing(e.target.checked ? [...announcing, id] : announcing.filter((other) => other !== id))} className="size-4 accent-obsidian" />
+                    Can write announcements
+                  </label>
+                )}
+                </div>
               ))}
               {!events.length && <p className="text-muted">There are no events to assign yet.</p>}
             </fieldset>
