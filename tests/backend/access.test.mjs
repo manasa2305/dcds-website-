@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { before, describe, test } from "node:test";
 import * as s from "../../src/types/schemas.ts";
-import { api, assign, direct, eventInput, goodieInput, make, participantInput, person, service, world } from "./helpers.mjs";
+import { api, assign, direct, eventInput, goodieInput, linkFor, make, participantInput, person, service, world } from "./helpers.mjs";
 
 let w, mine, theirs, gift, otherGift;
 before(async () => {
@@ -158,14 +158,14 @@ describe("going to Supabase directly with the public key", () => {
     assert.equal((await w.staff.api("GET", "/api/session")).data.role, "STAFF");
   });
 
-  test("signing up with an admin role in the details still makes staff with no events", async () => {
-    const { data, error } = await direct().auth.signUp({ email: `${randomUUID()}@example.com`, password: randomUUID(), options: { data: { role: "ADMIN", full_name: "Stranger" } } });
+  test("signing up with an admin role in the details makes a participant, who gets into nothing here", async () => {
+    const input = { email: `${randomUUID()}@example.com`, password: randomUUID() };
+    assert.ifError((await direct().auth.signUp({ ...input, options: { data: { role: "ADMIN", full_name: "Stranger" } } })).error);
+    await fetch(await linkFor(input.email), { redirect: "manual" });
+    const { data, error } = await direct().auth.signInWithPassword(input);
     assert.ifError(error);
     const stranger = api(data.session.access_token);
-    const session = (await stranger("GET", "/api/session")).data;
-    assert.equal(session.role, "STAFF");
-    assert.deepEqual(session.assignedEventIds, []);
-    assert.deepEqual((await stranger("GET", "/api/events")).data, []);
+    for (const path of ["/api/session", "/api/events", "/api/dashboard/stats", w.base]) assert.equal((await stranger("GET", path)).status, 403, path);
   });
 
   test("the database functions check the caller themselves", async () => {
