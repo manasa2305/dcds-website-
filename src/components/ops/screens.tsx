@@ -1,7 +1,15 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { Overview } from "./dashboard/Overview";
 import { EventGate } from "./layout/EventGate";
+import { ParticipantsPage } from "./participants/ParticipantsPage";
 
 /** The pages about one event, each given the current one. Kept here so the routes can stay server components with titles. */
 export const OverviewScreen = () => <EventGate>{(event) => <Overview event={event} />}</EventGate>;
+
+export function ParticipantsScreen() {
+  const search = useSearchParams().get("q") ?? "";
+  // A new search from the top bar starts the page again with it.
+  return <EventGate>{(event) => <ParticipantsPage key={search} event={event} search={search} />}</EventGate>;
+}
