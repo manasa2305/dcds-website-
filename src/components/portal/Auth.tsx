@@ -6,22 +6,28 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ApiError, isMock, messageOf } from "@/lib/api";
 import { portalApi } from "@/lib/api/portal";
+import { useAuth } from "@/lib/hooks/useAuth";
 import { passwordProblem, safeNext, usePortalAuth } from "@/lib/hooks/portal";
 import { useForm } from "@/lib/hooks/useForm";
 import { useReady } from "@/lib/hooks/useReady";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/config";
 import { signInForm } from "@/lib/validation";
+import { mailProblem } from "@/lib/utils/mail";
 import { forgotForm, newPasswordForm, signupInput } from "@/lib/validations/portal";
 import type { Profile } from "@/types/portal";
 import { FilledPrint } from "../ops/brand/FilledPrint";
+import { MockBanner } from "../ops/layout/OpsShell";
 import { Button, ButtonLink } from "../ops/ui/Button";
 import { FormError, Input } from "../ops/ui/Input";
 import { NeedsServer, PortalLogo } from "./PortalShell";
 
-function Frame({ title, line, wide, children }: { title: string; line: string; wide?: boolean; children: ReactNode }) {
-  if (isMock) return <NeedsServer />;
+/** `demo` is for the one page that also works on demo data. */
+function Frame({ title, line, wide, demo, children }: { title: string; line: string; wide?: boolean; demo?: boolean; children: ReactNode }) {
+  if (isMock && !demo) return <NeedsServer />;
   return (
+    <>
+    <MockBanner />
     <div className="grid min-h-dvh max-lg:grid-rows-[auto_1fr] lg:grid-cols-[1fr_1.15fr]">
       <div className="relative flex flex-col justify-between gap-8 overflow-hidden bg-obsidian p-6 text-white lg:sticky lg:top-0 lg:h-dvh lg:p-12">
         <PortalLogo />
@@ -35,6 +41,7 @@ function Frame({ title, line, wide, children }: { title: string; line: string; w
         </div>
       </main>
     </div>
+    </>
   );
 }
 const unset = isSupabaseConfigured ? undefined : "Accounts aren't set up on this site yet. The Supabase settings are missing.";
@@ -59,9 +66,29 @@ function Resend({ email }: { email: string }) {
   );
 }
 
-export function LoginScreen() {
+const people = [["participant", "Participant"], ["organiser", "Organiser"], ["admin", "Admin"]] as const;
+type Who = (typeof people)[number][0];
+const lines: Record<Who, string> = { participant: "Register. Turn up. Capture the flag.", organiser: "Every event, from door to goodie bag.", admin: "The whole event, in one place." };
+
+function DemoSignIn({ who }: { who: Who }) {
+  const { signInToDemo } = useAuth();
+  if (who === "participant") return <p className="mt-6">The participant portal needs the live server. This site is running on demo data.</p>;
+  return (
+    <div className="mt-6">
+      <p className="mb-5 text-muted">There are no real accounts in the demo.</p>
+      <Button size="lg" className="w-full" onClick={() => signInToDemo(who === "admin" ? "mock-admin" : "mock-staff-1")}>{who === "admin" ? "Continue as an admin" : "Continue as check-in staff"}</Button>
+    </div>
+  );
+}
+
+/**
+ * One page for everyone. The choice only changes the words and links around the form: what
+ * someone may do comes from their account's role, which the server checks.
+ */
+export function LoginScreen({ start }: { start: Who }) {
+  const [who, setWho] = useState<Who>(start);
   const query = useSearchParams();
-  const { signIn } = usePortalAuth();
+  const { signIn } = useAuth();
   const ready = useReady();
   const [unconfirmed, setUnconfirmed] = useState<string>();
   const { errors, failure, pending, formProps } = useForm(signInForm, async ({ email, password }) => {
@@ -75,18 +102,30 @@ export function LoginScreen() {
   });
   const notice = query.get("confirmed") ? "Your email is confirmed. Sign in to continue." : query.get("reset") ? "Your password is changed. Sign in with the new one." : undefined;
   return (
-    <Frame title="Participant sign-in" line="Register. Turn up. Capture the flag.">
-      {notice && <p role="status" className="mt-5 border-l-2 border-obsidian py-1 pl-4 font-medium">{notice}</p>}
-      <form {...formProps} className="mt-8 space-y-5">
-        <Input label="Email" name="email" type="email" autoComplete="username" error={errors.email} />
-        <Input label="Password" name="password" type="password" autoComplete="current-password" error={errors.password} />
-        <p className="text-sm"><Link href="/portal/forgot-password" className="link">Forgot your password?</Link></p>
-        <FormError>{failure ?? unset}</FormError>
-        <Button type="submit" size="lg" className="w-full" disabled={!ready || !isSupabaseConfigured} pending={pending && "Signing in"}>Sign in</Button>
-      </form>
-      {unconfirmed && <Resend email={unconfirmed} />}
-      <p className="mt-8 border-t border-line pt-6">New here? <Link href="/portal/signup" className="link font-medium">Create an account</Link></p>
-      <p className="mt-3">Organising an event? <Link href="/ops/login" className="link font-medium">Organiser sign-in</Link></p>
+    <Frame title="Sign in" line={lines[who]} demo>
+      <div role="group" aria-label="Sign in as" className="mt-6 grid grid-cols-3 gap-1 rounded-full bg-wash p-1">
+        {people.map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={who === id} onClick={() => setWho(id)} className="min-h-11 rounded-full px-2 transition-colors hover:bg-white aria-pressed:bg-obsidian aria-pressed:font-medium aria-pressed:text-white">{label}</button>
+        ))}
+      </div>
+      {notice && <p role="status" className="mt-6 border-l-2 border-obsidian py-1 pl-4 font-medium">{notice}</p>}
+      {isMock ? <DemoSignIn who={who} /> : (
+        <>
+          <form {...formProps} className="mt-6 space-y-5">
+            <Input label="Email" name="email" type="email" autoComplete="username" error={errors.email} />
+            <Input label="Password" name="password" type="password" autoComplete="current-password" error={errors.password} />
+            <p className="text-sm"><Link href="/portal/forgot-password" className="link">Forgot your password?</Link></p>
+            <FormError>{failure ?? unset}</FormError>
+            <Button type="submit" size="lg" className="w-full" disabled={!ready || !isSupabaseConfigured} pending={pending && "Signing in"}>Sign in</Button>
+          </form>
+          {unconfirmed && <Resend email={unconfirmed} />}
+          <p className="mt-8 border-t border-line pt-6">
+            {who === "participant" ? <>New here? <Link href="/portal/signup" className="link font-medium">Create an account</Link></>
+            : who === "organiser" ? "Organising committee accounts are made by an admin. Ask one if you can't get in."
+            : "Admin accounts are made by another admin."}
+          </p>
+        </>
+      )}
     </Frame>
   );
 }
@@ -155,7 +194,7 @@ export function ForgotScreen() {
   const [sent, setSent] = useState<string>();
   const { errors, failure, pending, formProps } = useForm(forgotForm, async ({ email }) => {
     const { error } = (await linkClient(false)?.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/portal/reset-password` })) ?? {};
-    if (error) throw new ApiError("SERVER", error.status === 429 ? "An email was sent a moment ago. Wait a minute before asking for another." : "The email couldn't be sent. Try again in a moment.");
+    if (error) throw new ApiError("SERVER", mailProblem(error) ?? "The email couldn't be sent. Try again in a moment.");
     setSent(email);
   });
   return (

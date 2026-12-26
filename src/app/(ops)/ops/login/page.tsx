@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { LoginPage } from "@/components/ops/layout/LoginPage";
+import { Suspense } from "react";
+import { LoginScreen } from "@/components/portal/Auth";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 export default function Page() {
-  return <LoginPage />;
+  return <Suspense><LoginScreen start="organiser" /></Suspense>;
 }

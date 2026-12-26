@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ApiError, isMock } from "@/lib/api";
 import { portalApi as api } from "@/lib/api/portal";
 import { supabase } from "@/lib/supabase/client";
+import { mailProblem } from "@/lib/utils/mail";
 import type { ContentKind } from "@/types/portal";
 
 /** Everything here starts with "portal" or "ops-portal", so one call can mark it all as out of date. */
@@ -58,16 +59,6 @@ export function usePortalAuth() {
   const client = useQueryClient();
   const router = useRouter();
   return {
-    signIn: async (email: string, password: string, next: string) => {
-      const { error } = await auth().signInWithPassword({ email, password });
-      if (error) {
-        if (error.code === "email_not_confirmed") throw new ApiError("FORBIDDEN", "Confirm your email first, with the link we sent you.");
-        if (error.status === 429) throw new ApiError("SERVER", "Too many attempts. Wait a few minutes and try again.");
-        throw error.status === 400 ? new ApiError("UNAUTHENTICATED", "That email and password don't match an account.") : new ApiError("NETWORK", "Couldn't sign in. Check the connection and try again.");
-      }
-      client.clear();
-      router.replace(next);
-    },
     signOut: async () => {
       await auth().signOut({ scope: "local" });
       client.clear();
@@ -75,7 +66,7 @@ export function usePortalAuth() {
     },
     resend: async (email: string) => {
       const { error } = await auth().resend({ type: "signup", email, options: { emailRedirectTo: `${location.origin}/portal/login?confirmed=1` } });
-      if (error) throw new ApiError("SERVER", error.status === 429 ? "An email was sent a moment ago. Wait a minute before asking for another." : "The email couldn't be sent. Try again in a moment.");
+      if (error) throw new ApiError("SERVER", mailProblem(error) ?? "The email couldn't be sent. Try again in a moment.");
     },
     changePassword: async (email: string, current: string, password: string) => {
       const check = await auth().signInWithPassword({ email, password: current });
