@@ -2,6 +2,7 @@ import "server-only";
 import type { z } from "zod";
 import { publicClient } from "@/lib/supabase/server";
 import { Problem } from "@/lib/utils/errors";
+import { mailProblem } from "@/lib/utils/mail";
 import type { signupInput } from "@/lib/validations/portal";
 
 /**
@@ -18,7 +19,12 @@ export async function signUp({ email, password, name, phone, college, department
     if (error.code === "weak_password") throw new Problem("VALIDATION_ERROR", "This password is too easy to guess. Choose another one.");
     if (error.code === "email_address_invalid") throw new Problem("VALIDATION_ERROR", "This email address can't be used.");
     if (error.code === "signup_disabled") throw new Problem("NOT_IMPLEMENTED", "Sign-up isn't open. Ask the organisers.");
-    if (error.status === 429) throw new Problem("SERVICE_UNAVAILABLE", "Many people are signing up right now. Try again in a few minutes.");
+    const reason = mailProblem(error);
+    if (reason) {
+      // For the organisers, who can raise the limit or set up a mail service. No address is logged.
+      console.error(`Sign-up refused by Supabase: ${error.code ?? error.status}`);
+      throw new Problem("SERVICE_UNAVAILABLE", `Your account wasn't created. ${reason}`);
+    }
     throw error;
   }
   // While emails are confirmed, Supabase answers a taken address with a made-up user that has no identities.

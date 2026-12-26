@@ -110,6 +110,7 @@ ones, and nothing is shown when there are none. **There is no scoreboard**, beca
 | --- | --- |
 | `/` | Front page: participants go one way, organisers the other |
 | `/portal/login`, `signup`, `forgot-password`, `reset-password` | Open to everyone |
+| `/portal/login` and `/ops/login` | The same sign-in page, with a Participant, Organiser and Admin choice. The choice grants nothing: the account's role decides where someone lands |
 | `/portal/dashboard` | Counts, what needs doing, my events, announcements, dates coming up |
 | `/portal/events`, `/portal/events/[eventId]` | Finding events, and one event |
 | `/portal/events/[eventId]/register`, `…/payment` | Registering, and sending a receipt |
