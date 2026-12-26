@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { isMock } from "@/lib/api";
 import { useSaveStaff } from "@/lib/hooks/mutations";
 import { useForm } from "@/lib/hooks/useForm";
-import { staffForm } from "@/lib/validation";
+import { newStaffForm, staffForm } from "@/lib/validation";
 import type { OpsEvent, Role, StaffMember } from "@/types";
 import { Button } from "../ui/Button";
 import { FormError, Input } from "../ui/Input";
@@ -19,7 +20,7 @@ export function StaffForm({ member, events, onClose }: { member?: StaffMember; e
   const [role, setRole] = useState<Role>(member?.role ?? "STAFF");
   const [assigned, setAssigned] = useState(member?.assignedEventIds ?? []);
   const [announcing, setAnnouncing] = useState(member?.announcementEventIds ?? []);
-  const { errors, failure, pending, formProps } = useForm(staffForm, async (values) => {
+  const { errors, failure, pending, formProps } = useForm(member || isMock ? staffForm : newStaffForm, async (values) => {
     await save.mutateAsync({ ...values, assignedEventIds: values.role === "ADMIN" ? [] : assigned, announcementEventIds: values.role === "ADMIN" ? [] : announcing.filter((id) => assigned.includes(id)) });
     toast(`${values.name} ${member ? "saved" : "added"}`);
     onClose();
@@ -30,6 +31,8 @@ export function StaffForm({ member, events, onClose }: { member?: StaffMember; e
         <div className="space-y-5">
           <Input label="Name" name="name" autoComplete="off" defaultValue={member?.name} error={errors.name} />
           <Input label="Email" name="email" type="email" autoComplete="off" defaultValue={member?.email} error={errors.email} hint="They sign in with this address." />
+          {/* Demo accounts have no passwords. */}
+          {!isMock && <Input label={member ? "New password (optional)" : "Password"} name="password" type="password" autoComplete="new-password" error={errors.password} hint={member ? "Leave empty to keep the one they have." : "8 characters or more. Tell them in person, not in a group chat."} />}
           <Select label="Role" name="role" value={role} onChange={(e) => setRole(e.target.value as Role)} options={roleOptions} hint={role === "ADMIN" ? "Can open and change everything, in every event." : "Can check people in and hand out goodies at the events below."} />
           {role === "STAFF" && (
             <fieldset>

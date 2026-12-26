@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { isMock } from "@/lib/api";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useForm } from "@/lib/hooks/useForm";
@@ -52,8 +53,9 @@ export function LoginPage() {
         </div>
         <main className="grid place-items-center bg-white px-6 py-12">
           <div className="w-full max-w-sm">
-            <h1 className="text-3xl font-semibold">Sign in</h1>
+            <h1 className="text-3xl font-semibold">Organiser sign-in</h1>
             {isMock ? <DemoSignIn /> : <SignIn />}
+            <p className="mt-8 border-t border-line pt-6">Taking part in an event? <Link href="/portal/login" className="link font-medium">Participant sign-in</Link></p>
           </div>
         </main>
       </div>

@@ -18,7 +18,7 @@ It is part of the same site, database and sign-in as EventOps. **A registration 
 The four new migrations add to the seven existing ones. None of those was edited, so this works on a database already in use:
 
 ```bash
-npx supabase db push
+npx supabase db push --remote
 ```
 
 Or paste the four `20261227…` files into the SQL editor, in order. They also make the private `payment-receipts` bucket.
@@ -108,6 +108,7 @@ ones, and nothing is shown when there are none. **There is no scoreboard**, beca
 
 | Portal | |
 | --- | --- |
+| `/` | Front page: participants go one way, organisers the other |
 | `/portal/login`, `signup`, `forgot-password`, `reset-password` | Open to everyone |
 | `/portal/dashboard` | Counts, what needs doing, my events, announcements, dates coming up |
 | `/portal/events`, `/portal/events/[eventId]` | Finding events, and one event |

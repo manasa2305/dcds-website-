@@ -75,7 +75,7 @@ export function LoginScreen() {
   });
   const notice = query.get("confirmed") ? "Your email is confirmed. Sign in to continue." : query.get("reset") ? "Your password is changed. Sign in with the new one." : undefined;
   return (
-    <Frame title="Sign in" line="Register. Turn up. Capture the flag.">
+    <Frame title="Participant sign-in" line="Register. Turn up. Capture the flag.">
       {notice && <p role="status" className="mt-5 border-l-2 border-obsidian py-1 pl-4 font-medium">{notice}</p>}
       <form {...formProps} className="mt-8 space-y-5">
         <Input label="Email" name="email" type="email" autoComplete="username" error={errors.email} />
@@ -86,6 +86,7 @@ export function LoginScreen() {
       </form>
       {unconfirmed && <Resend email={unconfirmed} />}
       <p className="mt-8 border-t border-line pt-6">New here? <Link href="/portal/signup" className="link font-medium">Create an account</Link></p>
+      <p className="mt-3">Organising an event? <Link href="/ops/login" className="link font-medium">Organiser sign-in</Link></p>
     </Frame>
   );
 }
