@@ -1,0 +1,55 @@
+import { z } from "zod";
+import { eventStatusSchema, roleSchema } from "@/types/schemas";
+
+/** What people type into forms, with the messages they see. */
+const text = (label: string, max = 120) => z.string().trim().min(1, `Enter ${label}.`).max(max, `Keep this under ${max} characters.`);
+const whole = (min: number) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d{1,7}$/, "Enter a whole number.")
+    .transform(Number)
+    .refine((value) => value >= min, `Enter ${min} or more.`);
+
+export const eventForm = z
+  .object({
+    name: text("a name for the event"),
+    description: z.string().trim().max(600, "Keep this under 600 characters."),
+    date: z.iso.date("Choose a date."),
+    startTime: z.string().min(1, "Choose a start time."),
+    endTime: z.string().min(1, "Choose an end time."),
+    venue: text("the venue"),
+    capacity: whole(1),
+    status: eventStatusSchema,
+  })
+  .refine((e) => !e.startTime || !e.endTime || e.endTime > e.startTime, { path: ["endTime"], message: "The end must be after the start." });
+
+export const participantForm = z.object({
+  name: text("the participant's name"),
+  registrationNumber: text("a registration number", 40),
+  email: z.string().trim().pipe(z.email("Enter a valid email address.")),
+  phone: z.string().trim().regex(/^\+?[\d\s-]{7,16}$/, "Enter a valid phone number."),
+  college: text("the college"),
+});
+
+export const goodieForm = z.object({
+  name: text("a name for the item", 60),
+  description: z.string().trim().max(200, "Keep this under 200 characters."),
+  initialStock: whole(0),
+  maxPerParticipant: whole(1),
+  lowStockAt: whole(0),
+  staffCanIssue: z.literal("on").optional().transform(Boolean),
+});
+export const goodieUpdateForm = goodieForm.omit({ initialStock: true });
+export const stockForm = z.object({ quantity: whole(1) });
+
+export const staffForm = z.object({
+  name: text("a name"),
+  email: z.string().trim().pipe(z.email("Enter a valid email address.")),
+  role: roleSchema,
+});
+
+export const signInForm = z.object({
+  email: z.string().trim().pipe(z.email("Enter a valid email address.")),
+  password: z.string().min(1, "Enter your password."),
+});
