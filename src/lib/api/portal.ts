@@ -4,7 +4,7 @@ import * as p from "@/types/portal";
 import { apiBaseUrl } from "./config";
 import { ApiError } from "./errors";
 import { problemIn, request } from "./http";
-import { LIMIT, slowChange } from "./send";
+import { LIMIT, send, slowChange } from "./send";
 
 /**
  * The participant portal and its management pages. There is no demo version of these: invented
@@ -62,6 +62,15 @@ export const portalApi = {
   deleteContent: (id: string, kind: p.ContentKind, itemId: string) => request("DELETE", ops(id, `content/${kind}/${itemId}`), done),
 };
 
+export async function uploadPoster(eventId: string, file: File): Promise<void> {
+  const token = await accessToken();
+  const body = new FormData();
+  body.set("poster", file);
+  const { response, json } = await send(apiBaseUrl + ops(eventId, "poster"), { method: "POST", credentials: apiBaseUrl ? "omit" : "same-origin", headers: token ? { Authorization: `Bearer ${token}` } : {}, body }, LIMIT.file);
+  if (response.status === 413) throw new ApiError("VALIDATION", "The picture is too large.");
+  if (!response.ok) throw problemIn(response.status, json);
+}
+
 /** Uses the older request object, because fetch can't say how much of a file has gone out. */
 export async function uploadReceipt(eventId: string, { file, reference, again, onProgress }: { file: File; reference: string; again: boolean; onProgress: (share: number) => void }): Promise<p.Payment> {
   const token = await accessToken();
@@ -69,24 +78,24 @@ export async function uploadReceipt(eventId: string, { file, reference, again, o
   body.set("receipt", file);
   if (reference) body.set("reference", reference);
   return new Promise((resolve, reject) => {
-    const send = new XMLHttpRequest();
-    send.open("POST", apiBaseUrl + event(eventId, again ? "/payment/resubmit" : "/payment/receipt"));
-    if (token) send.setRequestHeader("Authorization", `Bearer ${token}`);
-    send.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
-    send.onerror = () => reject(new ApiError("NETWORK", "Couldn't reach the server. Check the connection and try again."));
-    send.timeout = LIMIT.file;
-    send.ontimeout = () => reject(new ApiError("NETWORK", slowChange));
-    send.onload = () => {
+    const sending = new XMLHttpRequest();
+    sending.open("POST", apiBaseUrl + event(eventId, again ? "/payment/resubmit" : "/payment/receipt"));
+    if (token) sending.setRequestHeader("Authorization", `Bearer ${token}`);
+    sending.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    sending.onerror = () => reject(new ApiError("NETWORK", "Couldn't reach the server. Check the connection and try again."));
+    sending.timeout = LIMIT.file;
+    sending.ontimeout = () => reject(new ApiError("NETWORK", slowChange));
+    sending.onload = () => {
       let json: unknown;
       try {
-        json = JSON.parse(send.responseText);
+        json = JSON.parse(sending.responseText);
       } catch {}
-      if (send.status === 413) return reject(new ApiError("VALIDATION", "The file is too large."));
-      if (send.status < 200 || send.status >= 300) return reject(problemIn(send.status, json));
+      if (sending.status === 413) return reject(new ApiError("VALIDATION", "The file is too large."));
+      if (sending.status < 200 || sending.status >= 300) return reject(problemIn(sending.status, json));
       const parsed = z.object({ data: p.paymentSchema }).safeParse(json);
       if (parsed.success) resolve(parsed.data.data);
       else reject(new ApiError("CONTRACT", "The server sent data in a form this page doesn't recognise."));
     };
-    send.send(body);
+    sending.send(body);
   });
 }

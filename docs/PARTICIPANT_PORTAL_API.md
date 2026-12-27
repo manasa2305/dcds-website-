@@ -57,6 +57,7 @@ A registration's `ticketReady` is `false` until it is confirmed and `paymentStat
 | `POST` | `/announcements/[announcementId]/publish` | Writers | `{ publishAt? }`. Now, or at that time |
 | `POST` | `/announcements/[announcementId]/archive` | Writers | |
 | `GET` `PATCH` | `/events/[eventId]/portal` | Admin | Settings. Send only what changes |
+| `POST` | `/events/[eventId]/poster` | Admin | A form with `poster`: JPG, PNG or WebP, up to 4 MB. Answers with the settings. Its `bannerUrl` is then `/posters/...` on this site. `PATCH { bannerUrl: null }` on the settings removes it |
 | `GET` `POST` `PATCH` | `/events/[eventId]/content/[kind]` | Admin | `kind` is `milestones`, `schedule`, `resources` or `rules`. `PATCH { ids }` sets the order |
 | `PATCH` `DELETE` | `/events/[eventId]/content/[kind]/[itemId]` | Admin | |
 

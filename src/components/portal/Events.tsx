@@ -26,7 +26,7 @@ export function Cover({ event, className }: { event: Pick<PublicEvent, "bannerUr
     <div className={cx("relative overflow-hidden bg-obsidian text-white", className)}>
       <FilledPrint value={1} className="absolute top-1/2 left-1/2 h-[165%] w-auto max-w-none -translate-x-1/3 -translate-y-1/2 opacity-45" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {event.bannerUrl && <img src={event.bannerUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="absolute inset-0 size-full object-cover" onError={(e) => (e.currentTarget.hidden = true)} />}
+      {event.bannerUrl && <img key={event.bannerUrl} src={event.bannerUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="absolute inset-0 size-full object-cover" onError={(e) => (e.currentTarget.hidden = true)} />}
     </div>
   );
 }

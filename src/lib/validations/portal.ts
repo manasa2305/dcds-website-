@@ -28,6 +28,7 @@ export const forgotForm = z.object({ email });
 export const RECEIPT_TYPES = { "image/jpeg": ["jpg", "jpeg"], "image/png": ["png"], "application/pdf": ["pdf"] } as const;
 /** Some hosts refuse requests over 4.5 MB before our code sees them. */
 export const RECEIPT_MAX = 4 * 1024 * 1024;
+export const POSTER_MAX = RECEIPT_MAX;
 export const receiptReference = optional(text("the reference", 80));
 
 export const rejectInput = z.object({ reason: body("a reason, so the participant knows what to fix", 500) });

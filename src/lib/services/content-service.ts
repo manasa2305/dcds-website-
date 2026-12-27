@@ -1,8 +1,12 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SessionUser } from "@/types";
+import { posterStore } from "@/lib/supabase/admin";
 import { camel, snake } from "@/lib/utils/case";
 import { Problem } from "@/lib/utils/errors";
+import { fileType } from "@/lib/utils/file-type";
+import { POSTER_MAX } from "@/lib/validations/portal";
 import * as p from "@/types/portal";
 import { call, read, readAll } from "./database";
 import { shape } from "./portal-service";
@@ -26,8 +30,52 @@ export async function getSettings(db: SupabaseClient, eventId: string): Promise<
   return rows ? p.portalSettingsSchema.parse(camel(rows)) : untouched;
 }
 export async function saveSettings(db: SupabaseClient, eventId: string, input: object) {
+  const before = "bannerUrl" in input ? (await getSettings(db, eventId)).bannerUrl : null;
   await call(db, "save_portal_settings", { p_event_id: eventId, p_input: snake(input) });
-  return getSettings(db, eventId);
+  const saved = await getSettings(db, eventId);
+  // A poster that was replaced or removed has no more use. If this fails, only a file nobody refers to is left.
+  if (before?.startsWith(posters) && before !== saved.bannerUrl) {
+    try {
+      const { error } = await posterStore().remove([before.slice(posters.length)]);
+      if (error) console.error("Removing an old poster failed:", error);
+    } catch (problem) {
+      console.error("Removing an old poster failed:", problem);
+    }
+  }
+  return saved;
+}
+
+/** Where next.config.ts shows the bucket of posters. */
+const posters = "/posters/";
+/** Checks the picture, stores it and puts it in the place of the one before. */
+export async function uploadPoster(db: SupabaseClient, eventId: string, request: Request) {
+  const tooLarge = new Problem("VALIDATION_ERROR", "The picture is larger than 4 MB.");
+  // Refused by its stated size before it is read, with some room for what surrounds the file.
+  if (Number(request.headers.get("content-length") ?? 0) > POSTER_MAX + 20_000) throw tooLarge;
+  const form = await request.formData().catch(() => {
+    throw new Problem("BAD_REQUEST", "Send the poster as a form with a file.");
+  });
+  const file = form.get("poster");
+  if (!(file instanceof File) || !file.size) throw new Problem("VALIDATION_ERROR", "Choose a picture first.");
+  if (file.size > POSTER_MAX) throw tooLarge;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const kind = fileType(bytes);
+  if (!kind || kind.type === "application/pdf") throw new Problem("VALIDATION_ERROR", "This isn't a JPG, PNG or WebP picture. Choose another one.");
+
+  // A new name each time, so browsers may keep a poster for a year and still show the next one at once.
+  const path = `${eventId}/${randomUUID()}.${kind.extension}`;
+  const store = posterStore();
+  const { error } = await store.upload(path, bytes, { contentType: kind.type, cacheControl: "31536000", upsert: false });
+  if (error) {
+    console.error("Storing a poster failed:", error);
+    throw new Problem("SERVICE_UNAVAILABLE", "The poster couldn't be stored. Try again in a moment.");
+  }
+  try {
+    return await saveSettings(db, eventId, { bannerUrl: posters + path });
+  } catch (problem) {
+    await store.remove([path]);
+    throw problem;
+  }
 }
 
 export async function listContent<K extends p.ContentKind>(db: SupabaseClient, eventId: string, kind: K): Promise<p.ContentItem<K>[]> {
