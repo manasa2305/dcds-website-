@@ -26,8 +26,6 @@ export const fieldTypes = ["TEXT", "LONG_TEXT", "NUMBER", "URL", "SELECT", "CHEC
 
 export const profileSchema = z.object({
   id, name: z.string(), email: z.string(), phone: z.string(), college: z.string(), department: z.string(), year: z.string(), studentNumber: z.string(),
-  /** True once the link in the confirmation email has been opened. */
-  emailConfirmed: z.boolean(),
   createdAt: instant,
 });
 
@@ -48,6 +46,9 @@ export const portalEventSchema = z.object({
   requireStudentNumber: z.boolean(), teamMin: count, teamMax: count, registrationFields: z.array(fieldSchema),
 });
 
+/** An event as anyone sees it, without an account. How to pay is for those registered. */
+export const publicEventSchema = portalEventSchema.omit({ paymentMethod: true, paymentUpiId: true, paymentInstructions: true, paymentDeadline: true, requireStudentNumber: true, registrationFields: true });
+
 export const registrationDataSchema = z.object({
   name: words.optional(), email: words.optional(), phone: words.optional(), college: words.optional(), department: words.optional(), year: words.optional(), studentNumber: words.optional(),
   teamName: words.optional(), teamMembers: z.array(z.object({ name: z.string(), email: words })).optional(),
@@ -58,8 +59,10 @@ export const registrationSchema = z.object({
   id, eventId: id, code: z.string(), registrationNumber: z.string(),
   registrationStatus: z.enum(["PENDING", "CONFIRMED", "CANCELLED"]), paymentStatus: z.enum(paymentStatuses), amountDue: z.number(),
   registrationData: registrationDataSchema, submittedAt: maybe(instant), approvedAt: maybe(instant), createdAt: instant,
-  /** Only once the registration is confirmed. */
+  /** Only once the registration is confirmed and nothing is left to pay. */
   qrToken: words, fullName: z.string(), checkedInAt: maybe(instant),
+  /** Names of the others whom the organisers put in the same team. */
+  teamMates: z.array(z.string()),
 });
 
 export const submissionSchema = z.object({
@@ -90,8 +93,14 @@ export const ruleSchema = z.object({ id, title: z.string(), content: z.string(),
 export const announcementSchema = z.object({
   id, eventId: words, eventName: words, title: z.string(), content: z.string(), category: z.enum(categories), priority: z.enum(priorities), publishedAt: instant, isRead: z.boolean(),
 });
+export const publicAnnouncementSchema = announcementSchema.omit({ eventId: true, eventName: true, isRead: true });
+export const publicEventsSchema = z.object({ events: z.array(publicEventSchema), announcements: z.array(publicAnnouncementSchema) });
+export const publicEventPageSchema = z.object({
+  event: publicEventSchema, milestones: z.array(milestoneSchema), schedule: z.array(scheduleEntrySchema), rules: z.array(ruleSchema), resources: z.array(resourceSchema),
+  announcements: z.array(publicAnnouncementSchema),
+});
 export const notificationSchema = z.object({
-  id, eventId: words, eventName: words, title: z.string(), message: z.string(), type: z.enum(["REGISTRATION", "PAYMENT", "ANNOUNCEMENT", "SCHEDULE", "EVENT_STATUS"]),
+  id, eventId: words, eventName: words, title: z.string(), message: z.string(), type: z.enum(["REGISTRATION", "PAYMENT", "ANNOUNCEMENT", "SCHEDULE", "EVENT_STATUS", "CTF_UPDATE", "REMINDER"]),
   relatedUrl: words, isRead: z.boolean(), createdAt: instant,
 });
 export const notificationsSchema = z.object({ notifications: z.array(notificationSchema), unread: count });
@@ -148,6 +157,10 @@ export type ContentItem<K extends ContentKind = ContentKind> = z.infer<(typeof c
 
 export type Profile = z.infer<typeof profileSchema>;
 export type PortalEvent = z.infer<typeof portalEventSchema>;
+export type PublicEvent = z.infer<typeof publicEventSchema>;
+export type PublicEvents = z.infer<typeof publicEventsSchema>;
+export type PublicEventPage = z.infer<typeof publicEventPageSchema>;
+export type PublicAnnouncement = z.infer<typeof publicAnnouncementSchema>;
 export type PortalEventStatus = PortalEvent["currentStatus"];
 export type RegistrationField = z.infer<typeof fieldSchema>;
 export type Registration = z.infer<typeof registrationSchema>;

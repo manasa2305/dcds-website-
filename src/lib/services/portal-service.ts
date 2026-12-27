@@ -4,7 +4,7 @@ import type { z } from "zod";
 import { camel } from "@/lib/utils/case";
 import { Problem } from "@/lib/utils/errors";
 import * as p from "@/types/portal";
-import { call, read, readAll } from "./database";
+import { call, read } from "./database";
 
 /**
  * What participants read. Everything goes through their own database client, so row level
@@ -14,16 +14,11 @@ import { call, read, readAll } from "./database";
 /** Turns rows into the agreed shape, which also drops any column that isn't part of it. */
 export const shape = <S extends z.ZodType>(schema: S, rows: unknown[]): z.output<S>[] => rows.map((row) => schema.parse(camel(row)));
 
-const eventOf = (row: unknown) => {
-  const event = camel(row);
-  return p.portalEventSchema.parse({ ...event, startTime: String(event.startTime).slice(0, 5), endTime: String(event.endTime).slice(0, 5) });
-};
+/** The database gives a time with seconds. */
+export const timesOf = (event: Record<string, unknown>) => ({ ...event, startTime: String(event.startTime).slice(0, 5), endTime: String(event.endTime).slice(0, 5) });
+const eventOf = (row: unknown) => p.portalEventSchema.parse(timesOf(camel(row)));
 
 export const getProfile = (db: SupabaseClient) => call<p.Profile>(db, "portal_me");
-
-export async function listPortalEvents(db: SupabaseClient): Promise<p.PortalEvent[]> {
-  return (await readAll<unknown>((from, to) => db.from("portal_events").select("*", { count: "exact" }).order("event_date").order("id").range(from, to))).map(eventOf);
-}
 
 export async function getPortalEvent(db: SupabaseClient, eventId: string): Promise<p.PortalEvent> {
   const { rows } = await read<unknown>(db.from("portal_events").select("*").eq("id", eventId).maybeSingle());
@@ -52,7 +47,7 @@ export function stateOf({ status, startAt, endAt }: Dates, now = Date.now()): p.
 }
 
 const milestoneRow = p.contentSchemas.milestones;
-const withState = (row: z.output<typeof milestoneRow>) => p.milestoneSchema.parse({ ...row, state: stateOf(row) });
+export const withState = (row: z.output<typeof milestoneRow>) => p.milestoneSchema.parse({ ...row, state: stateOf(row) });
 
 export async function getMilestones(db: SupabaseClient, eventId: string) {
   const { rows } = await read<unknown[]>(db.from("event_milestones").select("*").eq("event_id", eventId).order("start_at").order("display_order"));
@@ -84,7 +79,7 @@ export async function getAnnouncement(db: SupabaseClient, id: string) {
 }
 
 export async function listNotifications(db: SupabaseClient) {
-  // Scheduled announcements have no timer of their own. They are sent when the first person looks.
+  // Scheduled announcements and reminders have no timer of their own. They are sent when someone looks.
   await call(db, "deliver_announcements");
   const [{ rows }, unread] = await Promise.all([
     read<unknown[]>(db.from("notification_details").select("*").order("created_at", { ascending: false }).order("id").limit(100)),
@@ -128,7 +123,7 @@ export async function getDashboard(db: SupabaseClient): Promise<p.PortalDashboar
     return { id, eventId, eventName: names.get(eventId) ?? "", title, at: startAt, kind };
   };
   const deadlines = active.flatMap(({ event, registration }) =>
-    event.paymentDeadline && event.paymentDeadline > now && registration.registrationStatus === "PENDING" && registration.paymentStatus !== "APPROVED"
+    event.paymentDeadline && event.paymentDeadline > now && (registration.paymentStatus === "PENDING" || registration.paymentStatus === "REJECTED")
       ? [{ id: `${event.id}-payment`, eventId: event.id, eventName: event.name, title: "Payment deadline", at: event.paymentDeadline, kind: "DEADLINE" as const }] : []);
   const upcoming = [...deadlines, ...milestones.rows.map(item("MILESTONE")), ...sessions.rows.map(item("SESSION"))].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(0, 8);
   return { events, announcements, upcoming };

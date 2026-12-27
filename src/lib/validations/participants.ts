@@ -10,8 +10,10 @@ export const participantCreate = z.object({
   college: optional(text("the college")),
   department: optional(text("the department")),
   year: optional(text("the year", 20)),
+  /** People of one event with the same team name are a team. Only used when adding someone. */
+  teamName: optional(text("the team name", 80)),
 });
-export const participantUpdate = participantCreate.partial().extend({ registrationStatus: z.enum(["CONFIRMED", "CANCELLED"]).optional() });
+export const participantUpdate = participantCreate.omit({ teamName: true }).partial().extend({ registrationStatus: z.enum(["CONFIRMED", "CANCELLED"]).optional() });
 
 export const MAX_IMPORT = 5000;
 /** Rows are checked one at a time, so that a bad one is reported and not the end of the import. */

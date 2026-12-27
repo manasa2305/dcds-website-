@@ -3,6 +3,8 @@ export const statusOf = {
   BAD_REQUEST: 400,
   UNAUTHENTICATED: 401,
   FORBIDDEN: 403,
+  /** A participant still has the temporary password they were sent. */
+  PASSWORD_CHANGE_REQUIRED: 403,
   NOT_FOUND: 404,
   DUPLICATE: 409,
   OUT_OF_STOCK: 409,

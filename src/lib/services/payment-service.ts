@@ -100,7 +100,7 @@ export async function listPayments(db: SupabaseClient, filter: z.output<typeof p
       return (filter.eventId ? query.eq("event_id", filter.eventId) : query).order("uploaded_at", { ascending: false }).order("id").range(from, to);
     }),
     readAll<AwaitingRow>((from, to) => {
-      const query = db.from("registration_details").select("id, event_id, registration_number, full_name, email, phone, amount_due, created_at", { count: "exact" }).eq("registration_status", "PENDING");
+      const query = db.from("registration_details").select("id, event_id, registration_number, full_name, email, phone, amount_due, created_at", { count: "exact" }).eq("payment_status", "PENDING").neq("registration_status", "CANCELLED");
       return (filter.eventId ? query.eq("event_id", filter.eventId) : query).order("created_at").order("id").range(from, to);
     }),
     readAll<{ id: string; name: string }>((from, to) => db.from("events").select("id, name", { count: "exact" }).order("event_date").order("id").range(from, to)),

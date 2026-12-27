@@ -19,7 +19,7 @@ const byStatus: Record<number, [ApiErrorCode, string]> = {
 
 const errorBody = z.object({ error: z.object({ code: z.string(), message: z.string() }) });
 const knownCodes: readonly string[] = [
-  "UNAUTHENTICATED", "FORBIDDEN", "NOT_FOUND", "VALIDATION", "DUPLICATE", "OUT_OF_STOCK", "LIMIT_REACHED", "NOT_IMPLEMENTED",
+  "UNAUTHENTICATED", "FORBIDDEN", "PASSWORD_CHANGE_REQUIRED", "NOT_FOUND", "VALIDATION", "DUPLICATE", "OUT_OF_STOCK", "LIMIT_REACHED", "NOT_IMPLEMENTED",
 ] satisfies ApiErrorCode[];
 
 type Method = "GET" | "POST" | "PATCH" | "DELETE";
