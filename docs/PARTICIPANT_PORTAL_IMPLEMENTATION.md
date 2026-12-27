@@ -181,7 +181,8 @@ ones, and nothing is shown when there are none. **There is no scoreboard**, beca
 - **Receipts can be up to 4 MB**, because some hosts, Vercel among them, refuse larger requests.
 - **Participants can't cancel or change a registration.** They ask an organiser.
 - **Admins can't view the portal as a participant.** That would need a way to act as someone else. To try it, import yourself with another email and run the script.
-- **Banners and resources are links.** The portal stores no files but receipts.
+- **Resources are links.** The portal stores no files but receipts, support files and posters.
+- **Posters are public.** Anyone who has the address of one can open it, also before its event is published. They can't be listed.
 - **Not tested against a hosted Supabase project**, only against its real servers running locally.
 
 ## For the merge

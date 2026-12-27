@@ -43,7 +43,7 @@ The public key and address of Supabase are in every browser, so people can skip 
 
 ## The service-role key
 
-It ignores all of the above. The accounts script uses it on an organiser's computer, and the server for managing accounts and sending invitations, after checking for an admin, and storing a receipt, after checking the caller and the file. It never reaches the browser.
+It ignores all of the above. The accounts script uses it on an organiser's computer, and the server for managing accounts and sending invitations, after checking for an admin, and storing a receipt, a support file or a poster, after checking the caller and the file. It never reaches the browser.
 
 ## Left to you
 

@@ -1,16 +1,19 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Plus, Upload, X } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
+import { Cover } from "@/components/portal/Events";
 import { eventStatusLabel } from "@/components/portal/labels";
 import { isMock } from "@/lib/api";
-import { portalApi } from "@/lib/api/portal";
+import { messageOf } from "@/lib/api/errors";
+import { portalApi, uploadPoster } from "@/lib/api/portal";
 import { usePortalSettings, useSend } from "@/lib/hooks/portal";
 import { useEvent } from "@/lib/hooks/queries";
 import { useForm } from "@/lib/hooks/useForm";
 import { can } from "@/lib/permissions";
 import { toField } from "@/lib/utils/format";
+import { shrinkImage } from "@/lib/utils/shrink-image";
 import { settingsUpdate } from "@/lib/validations/portal";
 import { eventStatuses, fieldTypes, type PortalSettings, type RegistrationField } from "@/types/portal";
 import { useUser } from "../layout/OpsShell";
@@ -104,6 +107,53 @@ function Questions({ eventId, fields }: { eventId: string; fields: RegistrationF
   );
 }
 
+/** Saved as soon as a picture is chosen, like any other upload. */
+function Poster({ eventId, url }: { eventId: string; url: string | null }) {
+  const toast = useToast();
+  const [problem, setProblem] = useState<string>();
+  const picker = useRef<HTMLInputElement>(null);
+  const upload = useSend(async (file: File) => uploadPoster(eventId, await shrinkImage(file)));
+  const change = useSend((bannerUrl: string) => portalApi.saveSettings(eventId, { bannerUrl }));
+  const busy = upload.isPending || change.isPending;
+  const attempt = async (work: () => Promise<unknown>, done: string) => {
+    setProblem(undefined);
+    try {
+      await work();
+      toast(done);
+    } catch (error) {
+      setProblem(messageOf(error));
+    }
+  };
+  const uploaded = url?.startsWith("/");
+  return (
+    <Card title="Poster" note="Participants see it on the event's card and page, in place of the black pattern. Anyone with the event's address can see it.">
+      <Cover event={{ bannerUrl: url }} className="aspect-[5/2] w-full max-w-xl rounded-card" />
+      <p className="mt-3 text-sm text-muted">This is how the card cuts it. The event's own page and the list cut it to a square, so a wide picture with its words close to the middle works best, about 1500 by 600.</p>
+      <input ref={picker} type="file" aria-label="Poster file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => {
+        const file = e.target.files?.[0];
+        // Emptied, so the same file can be chosen again.
+        e.target.value = "";
+        if (file) void attempt(() => upload.mutateAsync(file), "Poster saved");
+      }} />
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Button disabled={busy} pending={upload.isPending && "Uploading"} onClick={() => picker.current?.click()}><Upload size={18} aria-hidden />{url ? "Replace poster" : "Upload poster"}</Button>
+        {url && <Button variant="secondary" disabled={busy} pending={change.isPending && "Removing"} onClick={() => void attempt(() => change.mutateAsync(""), "Poster removed")}>Remove poster</Button>}
+      </div>
+      <FormError>{problem}</FormError>
+      {!uploaded && (
+        <form key={url} className="mt-6 flex flex-wrap items-end gap-3" onSubmit={(e) => {
+          e.preventDefault();
+          const address = String(new FormData(e.currentTarget).get("bannerUrl")).trim();
+          void attempt(() => change.mutateAsync(address), address ? "Poster saved" : "Poster removed");
+        }}>
+          <div className="min-w-0 flex-1 basis-64"><Input label="Or the address of a picture" name="bannerUrl" type="url" defaultValue={url ?? ""} placeholder="https://" /></div>
+          <Button type="submit" variant="secondary" disabled={busy}>Use this address</Button>
+        </form>
+      )}
+    </Card>
+  );
+}
+
 function About({ eventId, s }: { eventId: string; s: PortalSettings }) {
   const [links, setLinks] = useState(() => s.links.map((link) => ({ ...link, id: next() })));
   const edit = (id: string, change: object) => setLinks(links.map((l) => (l.id === id ? { ...l, ...change } : l)));
@@ -111,9 +161,6 @@ function About({ eventId, s }: { eventId: string; s: PortalSettings }) {
     <Part eventId={eventId} title="About the event" note="Leave out what doesn't apply. The name, description, dates and venue come from the event itself." more={() => ({ links: links.filter((l) => l.label.trim() || l.url.trim()).map(({ label, url }) => ({ label, url })) })}>
       {(errors) => (
         <div className="space-y-5">
-          <div className={grid}>
-            <Input label="Banner image address" name="bannerUrl" type="url" defaultValue={s.bannerUrl ?? ""} error={errors.bannerUrl} hint="Starts with https://" />
-          </div>
           <Textarea label="Objectives" name="objectives" rows={3} defaultValue={s.objectives ?? ""} error={errors.objectives} />
           <Textarea label="Format" name="eventFormat" rows={3} defaultValue={s.eventFormat ?? ""} error={errors.eventFormat} />
           <Textarea label="Who can take part" name="eligibility" rows={3} defaultValue={s.eligibility ?? ""} error={errors.eligibility} />
@@ -172,6 +219,7 @@ function Settings({ eventId, settings: s }: { eventId: string; settings: PortalS
         )}
       </Part>
       <Questions eventId={eventId} fields={s.registrationFields} />
+      <Poster eventId={eventId} url={s.bannerUrl} />
       <About eventId={eventId} s={s} />
     </>
   );

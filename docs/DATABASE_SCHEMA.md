@@ -17,6 +17,7 @@ PostgreSQL on Supabase. The migrations in `supabase/migrations` are the source o
 | `20270101000100_assistant_limits` | How often the assistant may be asked |
 | `20270102000100_faster_imports` | An index, so an import looks people up instead of comparing each one with everybody |
 | `20270103000100_status_by_time` | Events that open and close by their own times. `events.status` and `portal_status` may be `AUTO`; read `event_details` and `portal_events` for the status of this moment |
+| `20270104000100_event_posters` | The public `event-posters` bucket. `banner_url` may also be `/posters/...`, a poster uploaded here |
 
 ## Tables
 
