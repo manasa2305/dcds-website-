@@ -40,7 +40,7 @@ In the hosted project, under **Authentication**:
 | Minimum password length | 8 | The form asks for 8 in any case |
 | Site URL | The site's address | Links in emails open the wrong site |
 | Redirect URLs | `https://your-site/**`, and `http://localhost:3000/**` for development | Password links are refused |
-| Custom SMTP | A mail service of your own | Supabase's own mailer sends only a few emails an hour, so *Forgot your password?* may not reach people. Nothing else is emailed |
+| Custom SMTP | A mail service of your own | Supabase's own mailer sends only a few emails an hour, so *Forgot your password?* may not reach people, and no invitations can be sent |
 | Rate limits, sign-ins | Raise them if many people log in from one network at once | They are told to wait a few minutes |
 
 ### Environment variables
@@ -58,11 +58,15 @@ Nothing new. `SUPABASE_SERVICE_ROLE_KEY` is now needed for receipts as well as f
 
 ### Give participants their logins
 
+**By email:** the usual way. Each person gets a link to choose a password. Set it up and send as in [PARTICIPANT_INVITATIONS.md](PARTICIPANT_INVITATIONS.md).
+
+**As temporary passwords,** if you can't send email.
+
 **In EventOps → Participant accounts** (admins only):
 
 1. Upload a CSV with *Participant Name*, *Email Address* and *VIT Registration ID*. All three must match a registration that was already imported. Other columns are ignored.
 2. Look over the check. Each row is ready, a duplicate, or failed with the reason. Nothing has been created yet.
-3. **Create accounts**, then **Download logins** before leaving the page. The passwords are stored nowhere, so they can't be shown again.
+3. Choose **I hand out temporary passwords**. **Create accounts**, then **Download logins** before leaving the page. The passwords are stored nowhere, so they can't be shown again.
 4. Email each person only their own row, then delete the file. At first login they have to choose their own password.
 
 If logins were lost, upload the file again with *Give new passwords to people who haven't logged in yet* ticked, or press **New password** beside one person.
@@ -106,6 +110,7 @@ It makes one account for each imported person without one and writes a CSV with 
 | `…0400_portal_functions` | Every change participants and organisers can make |
 | `20261228000100_portal_access` | What anyone can see, accounts from organisers only, first-login password, fees for imported people, team mates, reminders |
 | `20261230000100_event_days_and_live_passes` | The last day moves from the portal's settings to the event itself, and passes that keep changing |
+| `20261231000100_account_invitations` | Who has been invited to set up an account, and how it went |
 
 **New tables:** `event_portal_settings`, `payment_submissions`, `announcements`, `announcement_reads`, `event_milestones`, `event_schedule`, `event_resources`, `event_rules`, `notifications`.
 
@@ -170,7 +175,7 @@ ones, and nothing is shown when there are none. **There is no scoreboard**, beca
 
 ## Limits
 
-- **Nothing is emailed except password links.** Organisers send the logins, and news appears in the portal.
+- **Emails are invitations, password links and support tickets.** Other news appears in the portal.
 - **Pages ask for news every 30 to 60 seconds.** Nothing is pushed.
 - **Money isn't checked automatically.** A person compares the receipt with the bank account.
 - **Receipts can be up to 4 MB**, because some hosts, Vercel among them, refuse larger requests.

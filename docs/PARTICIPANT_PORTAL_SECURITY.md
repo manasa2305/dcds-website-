@@ -43,11 +43,11 @@ The public key and address of Supabase are in every browser, so people can skip 
 
 ## The service-role key
 
-It ignores all of the above. The accounts script uses it on an organiser's computer, and the server for two things: managing accounts, after checking for an admin, and storing a receipt, after checking the caller and the file. It never reaches the browser.
+It ignores all of the above. The accounts script uses it on an organiser's computer, and the server for managing accounts and sending invitations, after checking for an admin, and storing a receipt, after checking the caller and the file. It never reaches the browser.
 
 ## Left to you
 
-- Sending the logins. The CSV holds passwords, so send each person only their own, and delete it afterwards.
+- Sending the logins, if you use temporary passwords. The CSV holds passwords, so send each person only their own, and delete it afterwards.
 - How long to keep receipts. They hold personal data, and nothing deletes them automatically.
 
 ## Passes

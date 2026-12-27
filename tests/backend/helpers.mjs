@@ -33,7 +33,7 @@ export async function linkFor(email) {
     const { messages } = await (await fetch(`${MAILBOX_URL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
     if (messages.length) {
       const { HTML } = await (await fetch(`${MAILBOX_URL}/api/v1/message/${messages[0].ID}`)).json();
-      return HTML.match(/href="([^"]+)"/)[1].replaceAll("&amp;", "&");
+      return HTML.match(/href="([^"]+\/verify\?[^"]+)"/)[1].replaceAll("&amp;", "&");
     }
     await new Promise((done) => setTimeout(done, 100));
   }

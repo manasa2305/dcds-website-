@@ -68,9 +68,11 @@ export async function up() {
     "-e", "GOTRUE_SITE_URL=http://localhost:3000", "-e", `GOTRUE_JWT_SECRET=${secret}`, "-e", "GOTRUE_JWT_EXP=3600",
     "-e", "GOTRUE_JWT_AUD=authenticated", "-e", "GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated", "-e", "GOTRUE_JWT_ADMIN_ROLES=service_role",
     "-e", "GOTRUE_EXTERNAL_EMAIL_ENABLED=true", "-e", "GOTRUE_MAILER_AUTOCONFIRM=false", "-e", "GOTRUE_DISABLE_SIGNUP=true",
-    "-e", `GOTRUE_URI_ALLOW_LIST=http://localhost:3000/**,http://127.0.0.1:${ports.site}/**`, "-e", "GOTRUE_PASSWORD_MIN_LENGTH=8",
+    "-e", `GOTRUE_URI_ALLOW_LIST=${settings.SITE_URL}/**,http://localhost:3000/**,http://127.0.0.1:${ports.site}/**`, "-e", "GOTRUE_PASSWORD_MIN_LENGTH=8",
     "-e", `GOTRUE_SMTP_HOST=${names.mail}`, "-e", "GOTRUE_SMTP_PORT=1025", "-e", "GOTRUE_SMTP_ADMIN_EMAIL=eventops@example.com", "-e", "GOTRUE_SMTP_SENDER_NAME=DSCS EventOps",
     "-e", "GOTRUE_SMTP_MAX_FREQUENCY=1s", "-e", "GOTRUE_RATE_LIMIT_EMAIL_SENT=10000", "-e", "GOTRUE_MAILER_EXTERNAL_HOSTS=127.0.0.1",
+    // The real templates, which the gateway below hands out.
+    ...[["INVITE", "invite", "Set up your DSCS Events account"], ["RECOVERY", "recovery", "Choose your DSCS Events password"]].flatMap(([mail, file, subject]) => ["-e", `GOTRUE_MAILER_TEMPLATES_${mail}=http://${names.gateway}/templates/${file}.html`, "-e", `GOTRUE_MAILER_SUBJECTS_${mail}=${subject}`]),
     ...["CONFIRMATION", "RECOVERY", "EMAIL_CHANGE", "INVITE"].flatMap((mail) => ["-e", `GOTRUE_MAILER_URLPATHS_${mail}=/auth/v1/verify`]),
     "supabase/gotrue:v2.180.0");
   // What Supabase puts in front of its servers: /auth/v1, /rest/v1 and /storage/v1 on one address, open to browsers on any site.
@@ -79,10 +81,11 @@ export async function up() {
     add_header Access-Control-Allow-Headers "authorization, apikey, content-type, x-client-info, x-supabase-api-version, x-upsert, cache-control" always;
     add_header Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE" always;
     if ($request_method = OPTIONS) { return 204; }
+    location /templates/ { root /srv; }
     location /auth/v1/ { set $a ${names.auth}; rewrite ^/auth/v1/(.*)$ /$1 break; proxy_pass http://$a:9999; }
     location /rest/v1/ { set $r ${names.rest}; rewrite ^/rest/v1/(.*)$ /$1 break; proxy_pass http://$r:3000; }
     location /storage/v1/ { set $s ${names.storage}; rewrite ^/storage/v1/(.*)$ /$1 break; proxy_pass http://$s:5000; } } }`;
-  run(names.gateway, "-p", `127.0.0.1:${ports.gateway}:80`, "nginx:alpine", "sh", "-c", `echo '${conf}' > /etc/nginx/nginx.conf && nginx -g 'daemon off;'`);
+  run(names.gateway, "-v", `${join(root, "supabase/templates")}:/srv/templates:ro`, "-p", `127.0.0.1:${ports.gateway}:80`, "nginx:alpine", "sh", "-c", `echo '${conf}' > /etc/nginx/nginx.conf && nginx -g 'daemon off;'`);
   const answers = (path) => async () => (await fetch(settings.NEXT_PUBLIC_SUPABASE_URL + path, { headers: { apikey: settings.NEXT_PUBLIC_SUPABASE_ANON_KEY } })).ok;
   await until("Supabase Auth", answers("/auth/v1/health"));
 
