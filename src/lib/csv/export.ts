@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { formatDateTime } from "@/lib/utils/format";
-import type { AttendanceRecord, Distribution, Goodie, Participant, Report } from "@/types";
+import { isSame, isSeveral, sessionName, sessionsOf } from "@/lib/utils/sessions";
+import type { AttendanceRecord, CheckIn, Distribution, Goodie, OpsEvent, Participant, Report } from "@/types";
 import type { AccountResult } from "@/types/portal";
 import { TEMPLATE_HEADERS } from "./participants";
 
@@ -23,6 +24,10 @@ function download(name: string, rows: Record<string, string | number>[], columns
 const fileName = (event: string, what: string) => `${event.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event"}-${what}`;
 const when = (at: string | null | undefined) => (at ? formatDateTime(at) : "");
 
+/** A column for each morning and evening, at events that have them. */
+const times = (event: OpsEvent) => (isSeveral(event) ? sessionsOf(event) : []);
+const timesOf = (event: OpsEvent, checkIns: CheckIn[]) => Object.fromEntries(times(event).map((s) => [sessionName(s), when(checkIns.find((c) => isSame(c, s))?.checkedInAt)]));
+
 /** For mail merge: one line for each person, with everything their email has to say. */
 export const downloadLogins = (logins: Login[]) =>
   download(`participant-logins-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}`,
@@ -32,21 +37,21 @@ export const downloadAccountTemplate = () => download("participant-accounts-temp
 
 export const downloadTemplate = () => download("participants-template", [], [...TEMPLATE_HEADERS]);
 
-export const exportParticipants = (event: string, people: Participant[]) =>
+export const exportParticipants = (event: OpsEvent, people: Participant[]) =>
   download(
-    fileName(event, "participants"),
+    fileName(event.name, "participants"),
     people.map((p) => ({
       "Participant ID": p.code, Name: p.name, "Registration number": p.registrationNumber, Email: p.email, Phone: p.phone, College: p.college,
-      Attendance: p.attendance ? "Present" : "Absent", "Checked in": when(p.attendance?.checkedInAt), Method: p.attendance?.method ?? "",
+      Attendance: p.attendance ? "Present" : "Absent", "Checked in": when(p.attendance?.checkedInAt), Method: p.attendance?.method ?? "", ...timesOf(event, p.checkIns),
     })),
-    ["Participant ID", "Name", "Registration number", "Email", "Phone", "College", "Attendance", "Checked in", "Method"],
+    ["Participant ID", "Name", "Registration number", "Email", "Phone", "College", "Attendance", "Checked in", "Method", ...times(event).map(sessionName)],
   );
 
-export const exportAttendance = (event: string, records: AttendanceRecord[]) =>
+export const exportAttendance = (event: OpsEvent, records: AttendanceRecord[]) =>
   download(
-    fileName(event, "attendance"),
-    records.map((r) => ({ "Participant ID": r.participantCode, Name: r.participantName, "Checked in": when(r.checkedInAt), Method: r.method, Organiser: r.checkedInBy })),
-    ["Participant ID", "Name", "Checked in", "Method", "Organiser"],
+    fileName(event.name, "attendance"),
+    records.map((r) => ({ "Participant ID": r.participantCode, Name: r.participantName, Session: sessionName(r), "Checked in": when(r.checkedInAt), Method: r.method, Organiser: r.checkedInBy })),
+    ["Participant ID", "Name", ...(isSeveral(event) ? ["Session"] : []), "Checked in", "Method", "Organiser"],
   );
 
 export const exportInventory = (event: string, goodies: Goodie[]) =>
@@ -66,13 +71,13 @@ export const exportDistributions = (event: string, list: Distribution[]) =>
     ["Participant ID", "Name", "Item", "Quantity", "Organiser", "Issued"],
   );
 
-export const exportReport = (event: string, report: Report) =>
+export const exportReport = (event: OpsEvent, report: Report) =>
   download(
-    fileName(event, "report"),
+    fileName(event.name, "report"),
     report.rows.map((r) => ({
       "Participant ID": r.participantCode, Name: r.participantName, "Registration number": r.registrationNumber, College: r.college,
       Attendance: r.present ? "Present" : "Absent", "Checked in": when(r.checkedInAt),
-      Goodies: r.goodies.map((g) => `${g.name} x${g.quantity}`).join("; "), "Total items": r.totalQuantity,
+      Goodies: r.goodies.map((g) => `${g.name} x${g.quantity}`).join("; "), "Total items": r.totalQuantity, ...timesOf(event, r.checkIns),
     })),
-    ["Participant ID", "Name", "Registration number", "College", "Attendance", "Checked in", "Goodies", "Total items"],
+    ["Participant ID", "Name", "Registration number", "College", "Attendance", "Checked in", "Goodies", "Total items", ...times(event).map(sessionName)],
   );

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { before, describe, test } from "node:test";
 import { z } from "zod";
 import * as s from "../../src/types/schemas.ts";
-import { assign, goodieInput, make, participantInput, person, service, tally, world } from "./helpers.mjs";
+import { assign, goodieInput, make, participantInput, passOf, person, service, tally, world } from "./helpers.mjs";
 
 let w, second;
 const add = (over) => make(w.admin, `${w.base}/participants`, participantInput(over));
@@ -36,18 +36,19 @@ describe("attendance", () => {
   test("by QR: valid, repeated, unknown, and from another event", async () => {
     const p = await add();
     const elsewhere = await make(w.admin, `${w.otherBase}/participants`, participantInput());
-    const first = (await byQr(w.staff, { qrToken: p.qrToken })).data;
+    const first = (await byQr(w.staff, { qrToken: passOf(p.id) })).data;
     assert.deepEqual([first.outcome, first.participant.id, first.participant.attendance.method], ["CHECKED_IN", p.id, "QR"]);
-    assert.equal((await byQr(w.staff, { token: p.qrToken })).data.outcome, "ALREADY_CHECKED_IN");
+    assert.equal((await byQr(w.staff, { token: passOf(p.id) })).data.outcome, "ALREADY_CHECKED_IN");
     for (const token of [randomUUID(), p.id, p.registrationNumber, "' or 1=1 --", "\u0000"]) assert.deepEqual((await byQr(w.staff, { token })).data, { outcome: "INVALID", reason: "UNKNOWN_CODE" }, token);
-    assert.deepEqual((await byQr(w.staff, { token: elsewhere.qrToken })).data, { outcome: "INVALID", reason: "WRONG_EVENT" });
+    assert.deepEqual((await byQr(w.staff, { token: passOf(elsewhere.id) })).data, { outcome: "INVALID", reason: "WRONG_EVENT" });
     assert.equal((await service.from("attendance").select("id").eq("registration_id", elsewhere.id)).data.length, 0);
   });
 
   test("two desks pressing at once make one record", async () => {
     const people = await Promise.all(Array.from({ length: 5 }, () => add()));
     for (const p of people) {
-      const answers = await Promise.all(Array.from({ length: 20 }, (_, i) => (i % 2 ? byHand(w.staff, p.id) : byQr(second, { token: p.qrToken }))));
+      const token = passOf(p.id);
+      const answers = await Promise.all(Array.from({ length: 20 }, (_, i) => (i % 2 ? byHand(w.staff, p.id) : byQr(second, { token }))));
       assert.deepEqual(tally(answers.map((a) => a.data.outcome)), { CHECKED_IN: 1, ALREADY_CHECKED_IN: 19 });
       assert.equal(new Set(answers.map((a) => a.data.participant.attendance.checkedInAt)).size, 1);
       assert.equal((await service.from("attendance").select("id").eq("registration_id", p.id)).data.length, 1);

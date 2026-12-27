@@ -24,6 +24,7 @@ All need a participant account that organisers made. Admins and staff get 403. W
 | `GET` | `/dashboard` | My events, latest announcements, dates coming up |
 | `GET` | `/events/[eventId]` | A published event, with how to pay. Others are 404 |
 | `GET` | `/events/[eventId]/registration` | Mine, or `null` |
+| `GET` | `/events/[eventId]/pass` | `{ code, refreshInMs, validForMs }`: what the QR code holds now. 404 until `ticketReady` |
 | `GET` | `/events/[eventId]/payment` | Status, every receipt sent, and whether one can be sent now |
 | `POST` | `/events/[eventId]/payment/receipt` | Form data: `receipt` (file), `reference?`. The first receipt, or a replacement for one still waiting |
 | `POST` | `/events/[eventId]/payment/resubmit` | The same, after a rejection |
@@ -37,7 +38,7 @@ All need a participant account that organisers made. Admins and staff get 403. W
 | `PATCH` | `/notifications/[notificationId]/read` | |
 | `POST` | `/notifications/read` | Marks all as read |
 
-A registration's `qrToken` is `null` until it is confirmed and `paymentStatus` is `APPROVED` or `NOT_REQUIRED`. `teamMates` has the names of others in the same team.
+A registration's `ticketReady` is `false` until it is confirmed and `paymentStatus` is `APPROVED` or `NOT_REQUIRED`. `checkIns` has each morning and evening attended. `teamMates` has the names of others in the same team.
 
 ## For organisers
 

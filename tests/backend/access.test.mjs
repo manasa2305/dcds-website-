@@ -176,7 +176,7 @@ describe("going to Supabase directly with the public key", () => {
       ["update_registration", { p_event_id: w.event.id, p_registration_id: mine.id, p_input: {} }], ["remove_registration", { p_event_id: w.event.id, p_registration_id: mine.id }],
       ["create_goodie", { p_event_id: w.event.id, p_input: goodieInput() }], ["update_goodie", { p_event_id: w.event.id, p_goodie_id: gift.id, p_input: {} }],
       ["adjust_stock", { p_event_id: w.event.id, p_goodie_id: gift.id, p_quantity: 5 }],
-      ["check_in", { p_event_id: e, p_registration_id: theirs.id }], ["check_in_by_qr", { p_event_id: e, p_token: theirs.qrToken }],
+      ["check_in", { p_event_id: e, p_registration_id: theirs.id }], ["check_in_by_qr", { p_event_id: e, p_token: "EO-X" }],
       ["issue_goodie", { p_event_id: e, p_registration_id: theirs.id, p_goodie_id: otherGift.id, p_quantity: 1 }],
     ];
     for (const [name, args] of calls) {

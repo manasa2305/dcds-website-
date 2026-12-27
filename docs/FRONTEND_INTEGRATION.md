@@ -48,7 +48,7 @@ await get("/api/session");                                              // who i
 await get("/api/events");
 await get(`/api/dashboard/stats?eventId=${eventId}`);
 await post(`/api/events/${eventId}/attendance/check-in`, { registrationId });
-await post(`/api/events/${eventId}/attendance/scan`, { qrToken });       // the scanned text, unchanged
+await post(`/api/events/${eventId}/attendance/scan`, { token });         // the scanned text, unchanged and at once
 await post(`/api/events/${eventId}/goodies/issue`, { registrationId, goodieId, quantity: 1, requestId: crypto.randomUUID() });
 ```
 
@@ -60,7 +60,7 @@ Everything else is in [API_CONTRACT.md](API_CONTRACT.md).
 
 ## Person 1: what is left
 
-1. **Done:** *Settings → Add staff member* sets a password, and editing someone can change it.
+1. **Done:** *Settings → Add organiser* sets a password, and editing someone can change it.
 2. **Optional:** participants can now lack an email, phone or college, which arrive as `""`. Your forms still require them.
 3. **Optional:** `department`, `year` and `registrationStatus` arrive on each participant, if you want to show them.
 

@@ -64,7 +64,7 @@ export function ParticipantsPage({ event, search }: { event: OpsEvent; search: s
         {manager && (
           <>
             <Button variant="secondary" onClick={() => setOpen({ what: "import" })}><FileUp size={18} aria-hidden />Import</Button>
-            <Button variant="secondary" disabled={!shown.length} onClick={() => exportParticipants(event.name, shown)}><Download size={18} aria-hidden />Export</Button>
+            <Button variant="secondary" disabled={!shown.length} onClick={() => exportParticipants(event, shown)}><Download size={18} aria-hidden />Export</Button>
             <Button onClick={() => setOpen({ what: "add" })}><Plus size={18} aria-hidden />Add participant</Button>
           </>
         )}
@@ -84,14 +84,14 @@ export function ParticipantsPage({ event, search }: { event: OpsEvent; search: s
                   <option value="">All colleges</option>{colleges.map((name) => <option key={name}>{name}</option>)}
                 </select>
               </div>
-              <ParticipantTable people={shown} onView={view} onEdit={manager ? edit : undefined} onDelete={manager ? remove : undefined} />
+              <ParticipantTable event={event} people={shown} onView={view} onEdit={manager ? edit : undefined} onDelete={manager ? remove : undefined} />
             </>
           )}
         </Loaded>
       </Card>
       {open?.what === "add" && <ParticipantForm eventId={event.id} onClose={close} />}
       {open?.what === "import" && <ImportDialog eventId={event.id} eventName={event.name} onClose={close} />}
-      {chosen && open?.what === "view" && <ParticipantDetails participant={chosen} onClose={close} onEdit={manager ? () => edit(chosen) : undefined} onDelete={manager ? () => remove(chosen) : undefined} />}
+      {chosen && open?.what === "view" && <ParticipantDetails event={event} participant={chosen} onClose={close} onEdit={manager ? () => edit(chosen) : undefined} onDelete={manager ? () => remove(chosen) : undefined} />}
       {chosen && open?.what === "edit" && <ParticipantForm eventId={event.id} participant={chosen} onClose={close} />}
       {chosen && open?.what === "delete" && <Delete participant={chosen} onClose={close} />}
     </>

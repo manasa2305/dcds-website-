@@ -19,6 +19,7 @@ The tests refuse to run against any address that isn't this computer.
 | `access.test.mjs` | 401 on every endpoint; staff refused on every admin endpoint and in other events; cookies and tokens; row level security by calling Supabase directly; changing one's own role; the service-role key not in browser files |
 | `events-participants.test.mjs` | Creating and editing, bad input, duplicates, import, search, pages, more than 1,000 rows, capacity |
 | `desk.test.mjs` | Manual and QR check-in, wrong event, 20 check-ins at once; stock, limits, 30 people at once for 10 items, repeated requests |
+| `days-passes.test.mjs` | QR passes that change, expire and can't be made up; events of several days, morning and evening attendance |
 | `portal.test.mjs` | What anyone can see, accounts and the script that makes them, registrations, receipts, announcements, event information, and what each role is refused |
 | `accounts.test.mjs` | Admins making participants' accounts from a list: who may, matching, duplicates, passwords |
 | `support.test.mjs` | Support tickets: forms, conversation, privacy, files, emails to a real mailbox, administration |
@@ -28,8 +29,8 @@ Answers are checked against Person 1's `src/types/schemas.ts`, so a change that 
 
 ### Last result
 
-27 December 2026: **114 of 114 passed**, with Postgres 17.6.1.011, Auth 2.180.0, PostgREST 13.0.5 and Storage 1.28.0. The portal was also driven in Chromium against
-the same servers, at desktop and phone widths: browsing signed out, first login with a new password, a receipt sent, approved on the admin's screen, and the ticket's code scanned.
+27 December 2026: **127 of 127 passed**, with Postgres 17.6.1.011, Auth 2.180.0, PostgREST 13.0.5 and Storage 1.28.0. The portal was also driven in Chromium against
+the same servers, at desktop and phone widths: browsing signed out, first login with a new password, a receipt sent, approved on the admin's screen, and the ticket's live code scanned by a camera, then refused once it was old.
 
 **Not tested:** a hosted Supabase project, `supabase start`, and a physical phone. `supabase/config.toml` is for the Supabase CLI, which wasn't available here.
 

@@ -2,18 +2,17 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { percent } from "@/lib/utils/format";
 import type { DashboardStats } from "@/types";
-import { toRecord } from "./attendance-service";
+import { toRecord, type AttendanceRow } from "./attendance-service";
 import { toActivity, type AuditRow } from "./audit-service";
 import { call } from "./database";
 import { toDistribution, type IssueRow } from "./distribution-service";
 import { toGoodie, type GoodieRow } from "./goodies-service";
-import type { RegistrationRow } from "./participant-service";
 
 /** One event, for the overview page. */
 export async function eventStats(db: SupabaseClient, eventId: string): Promise<DashboardStats> {
   const raw = await call<{
     registered: number; present: number; checkIns: { at: string; count: number }[]; goodies: GoodieRow[];
-    recentCheckIns: RegistrationRow[]; recentIssues: IssueRow[]; activity: AuditRow[];
+    recentCheckIns: AttendanceRow[]; recentIssues: IssueRow[]; activity: AuditRow[];
   }>(db, "event_stats", { p_event_id: eventId });
   const goodies = raw.goodies.map(toGoodie);
   const total = (key: "totalStock" | "distributed" | "remaining") => goodies.reduce((sum, goodie) => sum + goodie[key], 0);

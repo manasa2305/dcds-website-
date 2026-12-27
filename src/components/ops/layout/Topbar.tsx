@@ -58,7 +58,7 @@ export function Topbar({ user }: { user: SessionUser }) {
       >
         <p className="truncate font-medium">{user.name}</p>
         <p className="truncate text-sm text-muted">{user.email}</p>
-        <p className="mt-1 text-sm text-muted">{can(user, "events:manage") ? "Admin" : "Check-in staff"}</p>
+        <p className="mt-1 text-sm text-muted">{can(user, "events:manage") ? "Admin" : "Organiser"}</p>
         <button type="button" onClick={() => void signOut()} className="mt-3 flex min-h-11 w-full items-center gap-2 border-t border-line pt-3 font-medium hover:underline">
           <LogOut size={18} aria-hidden /> Log out
         </button>

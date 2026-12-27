@@ -10,7 +10,7 @@ The participant portal's endpoints are in [PARTICIPANT_PORTAL_API.md](PARTICIPAN
 **Signing in.** Send the Supabase session, either as `Authorization: Bearer <access token>` or in the
 cookies `@supabase/ssr` keeps. There is no login endpoint: the browser signs in with Supabase directly.
 
-**Who may call.** *Staff* below means an admin, or staff assigned to that event. *Admin* means admins only.
+**Who may call.** *Staff* below means an admin, or an organiser assigned to that event (the role `STAFF`, shown on screen as *Organiser*). *Admin* means admins only.
 The role is read from the database on every request, so a change applies at once.
 
 **Answers**
@@ -47,7 +47,9 @@ as `registrationId` or `participantId`.
 | `GET /api/events/[eventId]` | Staff | → `Event` |
 | `PATCH /api/events/[eventId]` | Admin | Any part of `EventInput` → `Event` |
 
-`EventInput`: `name`, `date` (`YYYY-MM-DD`), `startTime`, `endTime` (`HH:mm`), `venue`, `capacity`, and optionally `description`, `status`.
+`EventInput`: `name`, `date` (`YYYY-MM-DD`), `startTime`, `endTime` (`HH:mm`), `venue`, `capacity`, and optionally `description`, `status`, `endDate`, `eveningFrom`.
+`endDate` is the last day of an event of several days. `null`, or the same as `date`, makes it one day. `eveningFrom` (`HH:mm`, 14:00 if left out) is when its evening attendance begins.
+A day or evening that has attendance can't be removed by changing the dates (422). Moving the event keeps its attendance, which belongs to "day 2" and not to a date.
 `status` is `DRAFT`, `UPCOMING`, `LIVE`, `COMPLETED` or `CANCELLED`. `ACTIVE` is accepted for `LIVE`.
 
 There is no `DELETE`. Set the status to `CANCELLED`, so the records survive.
@@ -96,8 +98,8 @@ Personal details belong to the person, so editing them changes every event that 
 | Endpoint | Who | Body → `data` |
 | --- | --- | --- |
 | `GET /api/events/[eventId]/attendance` | Staff | → `AttendanceRecord[]`, latest first, with `summary` beside `data` |
-| `POST …/attendance/check-in` | Staff | `{ registrationId }` → `CheckInResult`, recorded as `MANUAL` |
-| `POST …/attendance/scan` | Staff | `{ qrToken }` or `{ token }` → `CheckInResult`, recorded as `QR` |
+| `POST …/attendance/check-in` | Staff | `{ registrationId, session? }` → `CheckInResult`, recorded as `MANUAL` |
+| `POST …/attendance/scan` | Staff | `{ token, session? }` (or `qrToken`) → `CheckInResult`, recorded as `QR` |
 
 ```jsonc
 "summary": { "registered": 320, "present": 191, "pending": 129, "attendancePercentage": 60 }
@@ -106,10 +108,17 @@ Personal details belong to the person, so editing them changes every event that 
 These outcomes are ordinary at a door, so they come with **status 200**. Look at `outcome`, not the status:
 
 ```jsonc
-{ "outcome": "CHECKED_IN", "participant": { … } }
-{ "outcome": "ALREADY_CHECKED_IN", "participant": { … } }   // with the first check-in, unchanged
-{ "outcome": "INVALID", "reason": "UNKNOWN_CODE" }           // or "WRONG_EVENT"
+{ "outcome": "CHECKED_IN", "session": { "day": 1, "slot": "MORNING" }, "participant": { … } }
+{ "outcome": "ALREADY_CHECKED_IN", "session": { … }, "participant": { … } }   // the first record is unchanged
+{ "outcome": "INVALID", "reason": "UNKNOWN_CODE" }           // or "WRONG_EVENT", or "EXPIRED_CODE" for an old one, such as a screenshot
 ```
+
+**Sessions.** An event of one day has one attendance: `{ "day": 1, "slot": "MORNING" }`, whatever the time. A longer one has a `MORNING` and an `EVENING` on each day.
+Without `session`, a check-in is for the one it is time for in India. A session the event doesn't have, or on a day that hasn't come, is 422. Someone is `ALREADY_CHECKED_IN` only for the same session.
+On a participant, `attendance` is the first check-in and `checkIns` has all of them. *Present* in every figure means that a person came at least once.
+
+**Codes.** What a pass holds changes every 20 seconds and works for 20 to 40, so scan it and send it at once. Organisers can't ask for one. See
+[PARTICIPANT_PORTAL_SECURITY.md](PARTICIPANT_PORTAL_SECURITY.md#passes).
 
 A registration ID that isn't in the event is 404. A cancelled registration is 422.
 

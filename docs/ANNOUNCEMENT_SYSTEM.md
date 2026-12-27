@@ -23,7 +23,7 @@ Registered means not cancelled. Row level security decides this, so an internal 
 
 ## Who can write
 
-Admins, for every event and for everyone. Staff only for events where an admin ticked *Can write announcements* (Settings → Staff), and never `PUBLIC`.
+Admins, for every event and for everyone. Staff only for events where an admin ticked *Can write announcements* (Settings → Organisers), and never `PUBLIC`.
 
 ## Notifications
 

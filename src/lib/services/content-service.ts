@@ -17,7 +17,7 @@ export function kindOf(value: string): p.ContentKind {
 
 /** Before it is first saved, an event has the defaults: not published, free, for single people. */
 const untouched: p.PortalSettings = {
-  isPublished: false, portalStatus: "UPCOMING", endDate: null, bannerUrl: null, objectives: null, eligibility: null, eventFormat: null, organisingTeam: null, links: [],
+  isPublished: false, portalStatus: "UPCOMING", bannerUrl: null, objectives: null, eligibility: null, eventFormat: null, organisingTeam: null, links: [],
   registrationOpensAt: null, registrationClosesAt: null, registrationFee: 0, paymentMethod: null, paymentUpiId: null, paymentInstructions: null, paymentDeadline: null,
   requireStudentNumber: false, teamMin: 1, teamMax: 1, registrationFields: [],
 };

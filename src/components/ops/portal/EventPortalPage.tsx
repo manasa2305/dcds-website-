@@ -108,11 +108,10 @@ function About({ eventId, s }: { eventId: string; s: PortalSettings }) {
   const [links, setLinks] = useState(() => s.links.map((link) => ({ ...link, id: next() })));
   const edit = (id: string, change: object) => setLinks(links.map((l) => (l.id === id ? { ...l, ...change } : l)));
   return (
-    <Part eventId={eventId} title="About the event" note="Leave out what doesn't apply. The name, description, date and venue come from the event itself." more={() => ({ links: links.filter((l) => l.label.trim() || l.url.trim()).map(({ label, url }) => ({ label, url })) })}>
+    <Part eventId={eventId} title="About the event" note="Leave out what doesn't apply. The name, description, dates and venue come from the event itself." more={() => ({ links: links.filter((l) => l.label.trim() || l.url.trim()).map(({ label, url }) => ({ label, url })) })}>
       {(errors) => (
         <div className="space-y-5">
           <div className={grid}>
-            <Input label="Last day, if it takes several" name="endDate" type="date" defaultValue={s.endDate ?? ""} error={errors.endDate} />
             <Input label="Banner image address" name="bannerUrl" type="url" defaultValue={s.bannerUrl ?? ""} error={errors.bannerUrl} hint="Starts with https://" />
           </div>
           <Textarea label="Objectives" name="objectives" rows={3} defaultValue={s.objectives ?? ""} error={errors.objectives} />

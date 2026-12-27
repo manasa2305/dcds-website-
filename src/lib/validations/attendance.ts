@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sessionSchema } from "@/types/schemas";
 import { uuid } from "./common";
 
 /** The screens say participantId and the brief says registrationId. Both name the registration. */
@@ -7,14 +8,14 @@ const hasRegistration = (body: z.output<typeof registrationRef>) => Boolean(body
 const missing = { path: ["registrationId"], message: "Enter the registration to use." };
 
 export const checkIn = registrationRef
-  .extend({ method: z.literal("MANUAL").optional() })
+  .extend({ method: z.literal("MANUAL").optional(), session: sessionSchema.optional() })
   .refine(hasRegistration, missing)
-  .transform((body) => (body.registrationId ?? body.participantId) as string);
+  .transform((body) => ({ registrationId: (body.registrationId ?? body.participantId) as string, session: body.session }));
 
 /** Any text may be on a scanned code, so nothing is refused here for looking wrong. */
 export const scan = z
-  .object({ qrToken: z.string().optional(), token: z.string().optional() })
+  .object({ qrToken: z.string().optional(), token: z.string().optional(), session: sessionSchema.optional() })
   .refine((body) => body.qrToken ?? body.token, { path: ["qrToken"], message: "Enter the scanned text." })
-  .transform((body) => ((body.qrToken ?? body.token) as string).trim().slice(0, 500).replaceAll("\u0000", ""));
+  .transform((body) => ({ token: ((body.qrToken ?? body.token) as string).trim().slice(0, 500).replaceAll("\u0000", ""), session: body.session }));
 
 export { hasRegistration, missing };

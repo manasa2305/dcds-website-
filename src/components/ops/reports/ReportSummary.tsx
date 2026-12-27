@@ -1,5 +1,6 @@
 import { formatDateTime, percent } from "@/lib/utils/format";
-import type { Report } from "@/types";
+import { isSeveral, sessionsOf } from "@/lib/utils/sessions";
+import type { OpsEvent, Report } from "@/types";
 import { AttendanceStatus } from "../attendance/AttendanceStatus";
 import { StatStrip } from "../dashboard/StatCard";
 import { Card } from "../ui/Card";
@@ -17,7 +18,9 @@ const columns: Column<Row>[] = [
   { title: "Items", numeric: true, sort: (r) => r.totalQuantity, cell: (r) => r.totalQuantity },
 ];
 
-export function ReportSummary({ report: { totals, rows } }: { report: Report }) {
+export function ReportSummary({ event, report: { totals, rows } }: { event: OpsEvent; report: Report }) {
+  const all = sessionsOf(event).length;
+  const shown = isSeveral(event) ? [...columns.slice(0, 5), { title: "Sessions", sort: (r: Row) => r.checkIns.length, cell: (r: Row) => `${r.checkIns.length} of ${all}` }, ...columns.slice(5)] : columns;
   return (
     <div className="space-y-4">
       <StatStrip
@@ -31,7 +34,7 @@ export function ReportSummary({ report: { totals, rows } }: { report: Report }) 
         ]}
       />
       <Card title="By participant" note="Attendance and the goodies each person received" flush>
-        <Table caption="Report by participant" columns={columns} rows={rows} rowKey={(r) => r.participantId} empty={<Empty title="Nobody matches these filters." />} />
+        <Table caption="Report by participant" columns={shown} rows={rows} rowKey={(r) => r.participantId} empty={<Empty title="Nobody matches these filters." />} />
       </Card>
     </div>
   );

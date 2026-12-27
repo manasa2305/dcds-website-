@@ -12,6 +12,7 @@ PostgreSQL on Supabase. The migrations in `supabase/migrations` are the source o
 | `…0600_goodies` | Inventory and distribution functions |
 | `…0700_statistics` | Dashboard figures, and who may call which function |
 | `20261227…` (four files), `20261228…` | The participant portal. See [PARTICIPANT_PORTAL_IMPLEMENTATION.md](PARTICIPANT_PORTAL_IMPLEMENTATION.md#database-changes) |
+| `20261230000100_event_days_and_live_passes` | Events of several days, attendance each morning and evening, QR passes that keep changing |
 
 ## Tables
 
@@ -21,7 +22,7 @@ erDiagram
   events ||--o{ event_staff : has
   events ||--o{ event_registrations : has
   participants ||--o{ event_registrations : makes
-  event_registrations ||--o| attendance : "checked in once"
+  event_registrations ||--o{ attendance : "checked in by"
   events ||--o{ goodies : stocks
   goodies ||--o{ goodie_issues : "handed out as"
   event_registrations ||--o{ goodie_issues : receives
@@ -32,10 +33,10 @@ erDiagram
 | Table | Holds | Constraints that matter |
 | --- | --- | --- |
 | `profiles` | Name, email and role of each account | `id` is the Supabase Auth user. `role` starts as `PARTICIPANT`; an admin makes staff and admins |
-| `events` | Events | End after start, capacity above 0 |
+| `events` | Events | End after start, `end_date` null or after `event_date`, capacity above 0 |
 | `participants` | People, once each | `identity_key` unique: email and name, or phone and name |
-| `event_registrations` | A person in an event, with their code and QR token | Unique: person in an event, registration number in an event (any case), code in an event, QR token |
-| `attendance` | Check-ins | `registration_id` unique, so one each |
+| `event_registrations` | A person in an event, with their code. `qr_token` is no longer used | Unique: person in an event, registration number in an event (any case), code in an event, QR token |
+| `attendance` | Check-ins | `registration_id`, `day` and `slot` unique together, so one for each morning and evening |
 | `goodies` | Items and stock | `available_stock` between 0 and `total_stock`. Name unique in an event |
 | `goodie_issues` | Every item handed out | `request_id` unique. Same event as the registration and the item |
 | `event_staff` | Who works on what | Unique pair |
@@ -83,6 +84,7 @@ Called with `rpc`, by signed-in people only.
 | `create_goodie`, `update_goodie`, `adjust_stock` | Admin |
 | `set_staff` | Admin |
 | `check_in`, `check_in_by_qr`, `issue_goodie` | Assigned staff, admin |
+| `my_pass` | The participant, for their own |
 | `event_stats`, `overall_stats` | Anyone, counting only what they may read |
 
 A refusal raises `P0001` with the message for the organiser and the API's error code in `hint`.

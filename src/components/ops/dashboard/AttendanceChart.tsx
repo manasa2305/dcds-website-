@@ -16,7 +16,7 @@ export function AttendanceChart({ points }: { points: DashboardStats["checkInsOv
   const data = points.map(({ at, count }, i) => ({ at, label: label(at), count, total: points.slice(0, i + 1).reduce((sum, p) => sum + p.count, 0) }));
 
   return (
-    <Card title="Check-ins through the day" note="Running total" className="h-full">
+    <Card title={sameDay ? "Check-ins through the day" : "Check-ins over the days"} note="Running total" className="h-full">
       {data.length === 0 ? (
         <Empty className="my-2 ml-0" title="Nobody has checked in yet.">The line starts with the first check-in.</Empty>
       ) : (

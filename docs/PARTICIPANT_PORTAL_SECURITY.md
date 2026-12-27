@@ -34,7 +34,7 @@ The public key and address of Supabase are in every browser, so people can skip 
 - **Temporary passwords are in one reply and no table.** Only an admin can ask for them, the reply is never cached, and Supabase Auth keeps a hash. The activity log says which participant got an account, but not which admin made it.
 - **Support tickets** follow the same layers. Staff see only the categories an admin gave them. See [SUPPORT_TICKETS.md](SUPPORT_TICKETS.md#who-sees-what).
 - **Visitors get answers from two functions**, `public_events` and `public_event_content`, and can read no table or view. Those give published things only, and never people, UPI details, the notes on a schedule, or resources and announcements for registered people. The answer is the same for everyone, signed in or not.
-- **The code of a ticket leaves the database only when it can be used**: confirmed, and paid or free. Participants can't read it from the table behind either.
+- **A ticket gives a code only when it can be used**: confirmed, and paid or free. See [Passes](#passes).
 - **No one can act as a participant.** Admins have no view of the portal, on purpose.
 - **What people type is shown as text.** Web addresses must be `https://`, and become links that tell the other site nothing about this one.
 - **After signing in, people are sent only to pages under `/portal/`**, so a crafted link can't lead them elsewhere.
@@ -49,3 +49,16 @@ It ignores all of the above. The accounts script uses it on an organiser's compu
 
 - Sending the logins. The CSV holds passwords, so send each person only their own, and delete it afterwards.
 - How long to keep receipts. They hold personal data, and nothing deletes them automatically.
+
+## Passes
+
+A picture of a QR code is as good as the code, so one that never changed could be sent to a friend. Now:
+
+1. The code says *this registration, in these 20 seconds*, signed with a key that is only in the database (`private.pass_key`). No role of the API can read it, the service role included.
+2. The ticket page asks for a new code every 20 seconds, for the signed-in participant's own registration. The key is never sent to the phone, so the next code can't be worked out there.
+3. The scanner takes the current code and the one before it. Older ones answer `EXPIRED_CODE`, and so do the passes from before this.
+4. There is nothing to download, and organisers can't open anybody's code.
+
+**What it costs:** the phone needs internet at the door. Without it the page takes the old code away, and organisers check the person in by name.
+
+**What it can't stop:** someone who shares their password, or shows their screen in a live video call. The scanner therefore asks organisers to compare the name with the ID card.

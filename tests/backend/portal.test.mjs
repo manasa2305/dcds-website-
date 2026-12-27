@@ -28,6 +28,7 @@ const register = async (who, event, over) => {
   assert.equal(answer.status, 200, JSON.stringify(answer.json));
   return answer.data;
 };
+const pass = (who, event) => who.api("GET", `${event.path}/pass`, undefined, p.passSchema);
 const refused = (answer, status, code, words) => {
   assert.equal(answer.status, status, JSON.stringify(answer.json));
   assert.equal(answer.code, code);
@@ -317,7 +318,7 @@ describe("registrations", () => {
     assert.ok(!(await bala.api("GET", "/api/portal/my-events")).data.some((row) => row.event.id === event.id));
     assert.deepEqual((await bala.db.from("my_registrations").select("*").eq("id", mine.id)).data, []);
 
-    const scanned = await w.admin.api("POST", `/api/events/${event.id}/attendance/scan`, { qrToken: mine.qrToken });
+    const scanned = await w.admin.api("POST", `/api/events/${event.id}/attendance/scan`, { qrToken: (await pass(asha, event)).data.code });
     assert.deepEqual([scanned.data.outcome, scanned.data.participant.name], ["CHECKED_IN", "Asha Rao"]);
     assert.ok((await asha.api("GET", `${event.path}/registration`)).data.checkedInAt);
     const item = await make(w.admin, `/api/events/${event.id}/goodies`, goodieInput());
@@ -329,7 +330,8 @@ describe("registrations", () => {
     const mine = await register(asha, event);
     await w.admin.api("PATCH", `/api/events/${event.id}/participants/${mine.id}`, { registrationStatus: "CANCELLED" });
     const { data } = await asha.api("GET", `${event.path}/registration`);
-    assert.deepEqual([data.registrationStatus, data.qrToken], ["CANCELLED", null]);
+    assert.deepEqual([data.registrationStatus, data.ticketReady], ["CANCELLED", false]);
+    refused(await pass(asha, event), 404, "NOT_FOUND");
   });
 
   test("an organiser's correction reaches the participant", async () => {
@@ -352,7 +354,8 @@ describe("paying", () => {
 
   test("from upload to rejection, a new receipt and approval, with the history kept", async () => {
     const { event, mine } = await fresh();
-    assert.deepEqual([mine.registrationStatus, mine.paymentStatus, mine.amountDue, mine.qrToken], ["CONFIRMED", "PENDING", 100, null]);
+    assert.deepEqual([mine.registrationStatus, mine.paymentStatus, mine.amountDue, mine.ticketReady], ["CONFIRMED", "PENDING", 100, false]);
+    refused(await pass(asha, event), 404, "NOT_FOUND", /no ticket/);
     const { data: listed } = await w.admin.api("GET", `/api/ops/payments?eventId=${event.id}`, undefined, p.opsPaymentsSchema);
     assert.deepEqual([listed.awaiting.length, listed.payments.length], [1, 0]);
 
@@ -381,9 +384,9 @@ describe("paying", () => {
 
     const { data: done } = await asha.api("GET", `${event.path}/registration`, undefined, p.registrationSchema);
     assert.deepEqual([done.registrationStatus, done.paymentStatus], ["CONFIRMED", "APPROVED"]);
-    assert.ok(done.approvedAt && done.qrToken);
+    assert.ok(done.approvedAt && done.ticketReady);
     refused(await pay(asha, event), 422, "VALIDATION_ERROR", /already approved/);
-    assert.equal((await w.admin.api("POST", `/api/events/${event.id}/attendance/scan`, { qrToken: done.qrToken })).data.outcome, "CHECKED_IN");
+    assert.equal((await w.admin.api("POST", `/api/events/${event.id}/attendance/scan`, { qrToken: (await pass(asha, event)).data.code })).data.outcome, "CHECKED_IN");
 
     const { data: log } = await w.admin.api("GET", `/api/audit-logs?eventId=${event.id}`);
     for (const action of ["PAYMENT_SUBMITTED", "PAYMENT_REJECTED", "PAYMENT_APPROVED"]) assert.ok(log.some((row) => row.action === action), action);
@@ -476,7 +479,7 @@ describe("paying", () => {
     refused(await pay(asha, event), 422, "VALIDATION_ERROR", /cancelled/);
     await w.admin.api("PATCH", `/api/events/${event.id}/participants/${mine.id}`, { registrationStatus: "CONFIRMED" });
     const back = (await asha.api("GET", `${event.path}/registration`)).data;
-    assert.deepEqual([back.registrationStatus, back.paymentStatus, back.qrToken], ["CONFIRMED", "PENDING", null], "brought back, still to be paid");
+    assert.deepEqual([back.registrationStatus, back.paymentStatus, back.ticketReady], ["CONFIRMED", "PENDING", false], "brought back, still to be paid");
     const told = (await asha.api("GET", "/api/portal/notifications")).data.notifications.filter((n) => n.eventId === event.id && n.type === "REGISTRATION").map((n) => n.title);
     assert.deepEqual(told.slice(0, 2), ["Registration restored", "Registration cancelled"]);
   });
@@ -485,7 +488,7 @@ describe("paying", () => {
     const event = await open(w.admin);
     await register(asha, event);
     const fee = (registrationFee) => w.admin.api("PATCH", `${event.ops}/portal`, { registrationFee });
-    const seen = async (who) => { const { data } = await who.api("GET", `${event.path}/registration`); return [data.paymentStatus, data.amountDue, Boolean(data.qrToken)]; };
+    const seen = async (who) => { const { data } = await who.api("GET", `${event.path}/registration`); return [data.paymentStatus, data.amountDue, data.ticketReady]; };
     assert.deepEqual(await seen(asha), ["NOT_REQUIRED", 0, true]);
     await fee(100);
     assert.deepEqual(await seen(asha), ["PENDING", 100, false]);

@@ -14,7 +14,7 @@ export function SettingsPage() {
   const facts = [
     ["Name", user.name],
     ["Email", user.email],
-    ["Role", admin ? "Admin" : "Check-in staff"],
+    ["Role", admin ? "Admin" : "Organiser"],
     ["Events", admin ? "All events" : events?.map((e) => e.name).join(", ") || "None yet"],
   ];
   return (

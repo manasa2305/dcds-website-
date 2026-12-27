@@ -3,16 +3,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Pagination } from "@/lib/utils/api-response";
 import { Problem } from "@/lib/utils/errors";
 import { participantCreate, type ParticipantQuery } from "@/lib/validations/participants";
-import type { AttendanceMethod, Participant } from "@/types";
+import type { AttendanceMethod, CheckIn, Participant } from "@/types";
 import type { registrationDataSchema } from "@/types/portal";
 import type { z } from "zod";
 import { call, read, readAll, readPage } from "./database";
 
 /** A row of the registration_details view. */
 export type RegistrationRow = {
-  id: string; event_id: string; code: string; registration_number: string; qr_token: string; registration_status: "PENDING" | "CONFIRMED" | "CANCELLED";
+  id: string; event_id: string; code: string; registration_number: string; registration_status: "PENDING" | "CONFIRMED" | "CANCELLED";
   full_name: string; email: string | null; phone: string | null; college: string | null; department: string | null; year: string | null;
   attendance_id: string | null; checked_in_at: string | null; method: AttendanceMethod | null; checked_in_by_name: string | null;
+  check_ins: CheckIn[];
   registration_data?: RegistrationData;
 };
 type RegistrationData = z.infer<typeof registrationDataSchema>;
@@ -32,9 +33,10 @@ export type RegisteredParticipant = Participant & { department: string; year: st
 export const toParticipant = (row: RegistrationRow): RegisteredParticipant => ({
   id: row.id, eventId: row.event_id, code: row.code, name: row.full_name, registrationNumber: row.registration_number,
   email: row.email ?? "", phone: row.phone ?? "", college: row.college ?? "", department: row.department ?? "", year: row.year ?? "",
-  registrationStatus: row.registration_status, qrToken: row.qr_token,
+  registrationStatus: row.registration_status,
   details: detailsOf(row.registration_data),
   attendance: row.checked_in_at && row.method ? { checkedInAt: row.checked_in_at, method: row.method, checkedInBy: row.checked_in_by_name ?? "Unknown" } : null,
+  checkIns: row.check_ins,
 });
 
 export async function listParticipants(db: SupabaseClient, eventId: string, filter: ParticipantQuery): Promise<{ data: RegisteredParticipant[]; pagination?: Pagination }> {
