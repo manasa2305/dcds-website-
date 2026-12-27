@@ -113,17 +113,82 @@ describe("assistant", { concurrency: false }, () => {
     assert.ok(!JSON.stringify(seen.at(-1).body).includes("Assistant two"), "nor by naming its ID");
   });
 
+  /** The lists that reach the screen, by their columns. */
+  const lists = async (who, ...calls) => {
+    script = lookUp(...calls);
+    const { status, data, json } = await ask(who);
+    assert.equal(status, 200, JSON.stringify(json));
+    return { told: JSON.parse(data.text), lists: data.lists.map((l) => ({ ...l, rows: l.rows.map((row) => Object.fromEntries(l.columns.map((c, i) => [c, row[i]]))) })) };
+  };
+
+  test("lists people by what was asked", async () => {
+    const eventIds = [one.id];
+    const { lists: [came, absent, shirt, none, found], told } = await lists(admin,
+      ["list_people", { heading: "Came", eventIds, attendance: "PRESENT", columns: ["email", "goodies"] }],
+      ["list_people", { heading: "Absent", eventIds, attendance: "ABSENT" }],
+      ["list_people", { heading: "Shirt", eventIds, goodies: { received: true, item: "shirt" } }],
+      ["list_people", { heading: "No shirt", eventIds, goodies: { received: false } }],
+      ["list_people", { heading: "Asha", search: "asha priv" }]);
+    assert.deepEqual(came.rows.map((r) => [r.Name, r.Email, r.Goodies]), [["Asha Private", "asha.private@example.com", "T-shirt x1"]]);
+    assert.equal(absent.rows.length, 2);
+    assert.ok(absent.rows.every((r) => r.Attendance === "Absent"));
+    assert.deepEqual([shirt.rows.length, none.rows.length], [1, 2]);
+    assert.deepEqual(found.rows.map((r) => r.Event).sort(), ["Assistant one", "Assistant two"]);
+    assert.equal(JSON.parse(told[4].text).differentPeople, 1);
+    const none2 = await lists(admin, ["list_people", { heading: "Nobody", eventIds, search: "nobody%" }]);
+    assert.deepEqual(none2.lists, [], "nothing found is no list");
+  });
+
+  test("says who was sent an invitation email, to admins only", async () => {
+    const { data: people } = await service.from("event_registrations").select("participant_id, code").eq("event_id", one.id).order("code");
+    const at = new Date().toISOString();
+    assert.ifError((await service.from("account_invitations").insert([{ participant_id: people[0].participant_id, status: "SENT", sent_at: at }, { participant_id: people[1].participant_id, status: "FAILED", error_message: "Refused" }])).error);
+    const eventIds = [one.id];
+    const { lists: [sent, not, failed, every] } = await lists(admin,
+      ["list_people", { heading: "Sent", eventIds, invitationEmail: "SENT" }], ["list_people", { heading: "Not", eventIds, invitationEmail: "NOT_SENT" }],
+      ["list_people", { heading: "Failed", eventIds, invitationEmail: "FAILED" }], ["list_people", { heading: "All", eventIds, columns: ["invitation_email", "account", "payment"] }]);
+    assert.match(sent.rows[0]["Invitation email"], /^Sent, /);
+    assert.deepEqual(not.rows.map((r) => r["Invitation email"]), ["Not sent, no account yet"]);
+    assert.deepEqual(failed.rows.map((r) => r["Invitation email"]), ["Failed: Refused"]);
+    assert.deepEqual(every.rows.map((r) => [r.Account, r.Payment]), Array(3).fill(["No account", "Nothing to pay"]));
+
+    const asked = await lists(staff, ["list_people", { heading: "All", columns: ["invitation_email"] }], ["list_organisers", { heading: "Team" }], ["list_people", { heading: "Sent", invitationEmail: "SENT" }]);
+    assert.ok(asked.told[0].error && asked.told[1].error);
+    assert.ok(!asked.lists.some((l) => l.columns.includes("Invitation email")));
+    assert.ok(!/invitation_email|paymentStatus|list_organisers/.test(JSON.stringify(seen.at(-1).body.tools)), "not even offered");
+  });
+
+  test("an organiser's lists hold only their own events", async () => {
+    const { lists: [people] } = await lists(staff, ["list_people", { heading: "Everyone" }]);
+    assert.equal(people.rows.length, 3);
+    const other = await lists(staff, ["list_people", { heading: "Two", eventIds: [two.id] }]);
+    assert.ok(other.told[0].error);
+    assert.deepEqual(other.lists, []);
+  });
+
+  test("tells what is written about an event, but not what only organisers may read", async () => {
+    const say2 = (over) => make(admin, "/api/ops/announcements", { title: "Hall changed", content: "Now in hall 2.", category: "GENERAL", priority: "NORMAL", visibility: "PUBLIC", eventId: one.id, ...over });
+    const [open, internal] = [await say2(), await say2({ title: "Volunteers only", visibility: "INTERNAL" })];
+    for (const { id } of [open, internal]) assert.ok((await admin.api("POST", `/api/ops/announcements/${id}/publish`, {})).status < 300);
+    const [info] = await figures(admin, ["event_information", { eventId: one.id }]);
+    assert.equal(info.name, "Assistant one");
+    assert.deepEqual(info.announcements.map((x) => x.title), ["Hall changed"]);
+    assert.equal(info.otherAnnouncementsNotReadHere, 1);
+    assert.ok(!JSON.stringify(seen).includes("Volunteers only"));
+  });
+
   test("no participant's name, email or phone number is sent to the AI service", async () => {
-    await figures(admin, ["list_events", {}], ["count_registrations", { groupBy: "college" }], ["attendance_figures", { eventId: one.id }], ["goodies_figures", { eventId: one.id }], ["payment_figures", {}], ["account_figures", {}], ["support_figures", {}]);
+    await figures(admin, ["list_events", {}], ["count_registrations", { groupBy: "college" }], ["attendance_figures", { eventId: one.id }], ["goodies_figures", { eventId: one.id }], ["payment_figures", {}], ["account_figures", {}], ["support_figures", {}], ["event_information", { eventId: one.id }],
+      ["list_people", { heading: "Everyone", columns: ["email", "phone", "goodies", "invitation_email"] }], ["list_people", { heading: "One", search: "CTC" }], ["list_tickets", { heading: "Tickets" }], ["list_organisers", { heading: "Team" }]);
     const sent = JSON.stringify(seen.map(({ body }) => body));
-    for (const secret of ["Asha Private", "asha.private", "9876501234", admin.email, process.env.SUPABASE_SERVICE_ROLE_KEY]) assert.ok(!sent.includes(secret), secret);
+    for (const secret of ["Asha Private", "asha.private", "9876501234", admin.email, staff.email, process.env.SUPABASE_SERVICE_ROLE_KEY]) assert.ok(!sent.includes(secret), secret);
     assert.ok(seen.every(({ body }) => body.store === false), "nothing is kept there");
   });
 
   test("the conversation and the selected event go along, and the answer comes back plain", async () => {
     script = say("**3** people are registered.");
     const { data } = await admin.api("POST", path, { messages: [{ role: "user", text: "How many events?" }, { role: "assistant", text: "Two." }, { role: "user", text: "And people?" }], eventId: one.id }, a.assistantAnswerSchema);
-    assert.deepEqual(data, { text: "3 people are registered.", sources: [] });
+    assert.deepEqual(data, { text: "3 people are registered.", sources: [], lists: [] });
     assert.equal(seen[0].body.input.length, 3);
     assert.ok(JSON.stringify(seen[0].body.system_instruction).includes(one.id));
     script = lookUp(["list_events", {}]);

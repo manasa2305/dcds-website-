@@ -115,7 +115,7 @@ async function test() {
     await Promise.all([up(), build]);
     site = spawn(process.execPath, [next, "start", "-H", "127.0.0.1", "-p", String(ports.site)], { cwd: root, env, stdio: ["ignore", "ignore", "inherit"] });
     await until("The site", async () => (await fetch(`${env.API_URL}/api/session`)).status === 401);
-    const files = readdirSync(join(root, "tests/backend")).filter((file) => file.endsWith(".test.mjs")).map((file) => join("tests/backend", file));
+    const files = readdirSync(join(root, "tests/backend")).filter((file) => file.endsWith(".test.mjs") && (process.argv.length < 4 || process.argv.slice(3).some((name) => file.startsWith(name)))).map((file) => join("tests/backend", file));
     process.exitCode = spawnSync(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--test", "--test-reporter=spec", ...files], { cwd: root, env, stdio: "inherit" }).status ?? 1;
   } finally {
     site?.kill();

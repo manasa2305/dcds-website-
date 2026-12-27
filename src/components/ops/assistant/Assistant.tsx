@@ -1,33 +1,64 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowUp, MessageCircleQuestion } from "lucide-react";
+import { ArrowUp, Download, MessageCircleQuestion } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { isMock, messageOf } from "@/lib/api";
 import { request } from "@/lib/api/http";
+import { exportList } from "@/lib/csv/export";
 import { useCurrentEvent } from "@/lib/hooks/useCurrentEvent";
 import { can } from "@/lib/permissions";
+import { formatNumber } from "@/lib/utils/format";
 import type { SessionUser } from "@/types";
-import { assistantAnswerSchema, assistantSetupSchema, CHAT_MEMORY, QUESTION_MAX, type ChatMessage } from "@/types/assistant";
+import { assistantAnswerSchema, assistantSetupSchema, CHAT_MEMORY, QUESTION_MAX, type AssistantAnswer, type AssistantList, type ChatMessage } from "@/types/assistant";
 import { Button, IconButton } from "../ui/Button";
 import { FormError } from "../ui/Input";
 import { Modal } from "../ui/Modal";
 
 const path = "/api/ops/assistant";
-type Said = ChatMessage & { sources?: string[] };
+type Said = ChatMessage & Partial<Pick<AssistantAnswer, "sources" | "lists">>;
 
 const suggestions = (admin: boolean) => [
   "How many people are registered, and how many came?",
   "Which department has the most registrations?",
-  "How many goodies are left?",
-  ...(admin ? ["How much money has been approved, and how much is waiting?"] : ["How many support tickets are open?"]),
+  "List everyone who hasn't checked in",
+  ...(admin ? ["Who hasn't been sent an invitation email?", "How much money has been approved, and how much is waiting?"] : ["How many goodies are left?", "What is on the schedule?"]),
 ];
 
-function Answer({ text, sources }: Said) {
+const FIRST_ROWS = 10;
+/** One block for each row, because the panel is too narrow for a table. */
+function List({ list }: { list: AssistantList }) {
+  const [all, setAll] = useState(false);
+  const rows = all ? list.rows : list.rows.slice(0, FIRST_ROWS);
+  return (
+    <section className="mt-4 rounded-card border border-line">
+      <div className="flex items-center justify-between gap-3 py-2 pr-2 pl-4">
+        <h3 className="min-w-0 font-medium [overflow-wrap:anywhere]">{list.title} <span className="font-normal text-muted">({formatNumber(list.rows.length)})</span></h3>
+        <IconButton label={`Download ${list.title}`} onClick={() => exportList(list)}><Download size={18} /></IconButton>
+      </div>
+      <ul className="divide-y divide-line border-t border-line">
+        {rows.map((row, i) => (
+          <li key={i} className="px-4 py-3">
+            <p className="font-medium [overflow-wrap:anywhere]">{row[0]}</p>
+            <dl className="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5 text-sm">
+              {list.columns.slice(1).map((column, c) => row[c + 1] && (
+                <div key={column} className="[overflow-wrap:anywhere]"><dt className="inline text-muted">{column}: </dt><dd className="inline">{row[c + 1]}</dd></div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      {list.rows.length > FIRST_ROWS && <div className="border-t border-line p-2"><Button size="sm" variant="quiet" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${formatNumber(list.rows.length)}`}</Button></div>}
+    </section>
+  );
+}
+
+function Answer({ text, sources, lists }: Said) {
   return (
     <div className="border-l-2 border-obsidian pl-4">
       <p className="whitespace-pre-line [overflow-wrap:anywhere]">{text}</p>
-      {sources && sources.length > 0 && <p className="mt-1.5 text-sm text-muted">Counted just now from: {sources.join(", ")}</p>}
+      {lists?.map((list, i) => <List key={i} list={list} />)}
+      {sources && sources.length > 0 && <p className="mt-1.5 text-sm text-muted">Looked up just now in: {sources.join(", ")}</p>}
     </div>
   );
 }
@@ -37,7 +68,9 @@ function Chat({ user, said, ask, pending, error, onClose, onClear }: { user: Ses
   const { event } = useCurrentEvent();
   const [draft, setDraft] = useState("");
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [said.length, pending, error]);
+  const latest = useRef<HTMLDivElement>(null);
+  // To the start of an answer, because a list can be longer than the panel.
+  useEffect(() => (!pending && !error && latest.current ? latest.current.scrollIntoView({ block: "start" }) : end.current?.scrollIntoView({ block: "end" })), [said.length, pending, error]);
 
   const ready = setup.data?.ready ?? false;
   const submit = (e: FormEvent) => {
@@ -53,8 +86,8 @@ function Chat({ user, said, ask, pending, error, onClose, onClear }: { user: Ses
         <div className="flex-1 space-y-5" role="log" aria-label="Conversation">
           {!said.length && (
             <>
-              <p className="text-muted">Ask for a total in your own words. It is counted from the live records {can(user, "events:manage") ? "of every event" : "of the events you're assigned to"}, and nothing can be changed from here.</p>
-              <p className="text-muted">Google&apos;s AI words the answers. Don&apos;t type names or other personal details: Google may use questions to improve its products.</p>
+              <p className="text-muted">Ask anything about your events in your own words: totals, names, one person, the schedule. It is looked up in the live records {can(user, "events:manage") ? "of every event" : "of the events you're assigned to"}, and nothing can be changed from here.</p>
+              <p className="text-muted">Google&apos;s AI reads your question and words the answer, and Google may use both to improve its products. The names and details in lists aren&apos;t sent to it. To look up one person, type their participant ID instead of their name.</p>
               {setup.data && !ready && <FormError>The assistant isn&apos;t set up yet. The server needs GEMINI_API_KEY.</FormError>}
               {setup.error && <FormError>{messageOf(setup.error)}</FormError>}
               {ready && (
@@ -68,8 +101,8 @@ function Chat({ user, said, ask, pending, error, onClose, onClear }: { user: Ses
           )}
           {said.map((message, i) => (message.role === "user"
             ? <p key={i} className="ml-auto w-fit max-w-[85%] rounded-card bg-obsidian px-4 py-2.5 whitespace-pre-line text-white [overflow-wrap:anywhere]"><span className="sr-only">You: </span>{message.text}</p>
-            : <Answer key={i} {...message} />))}
-          {pending && <p role="status" className="animate-pulse text-muted">Counting</p>}
+            : <div key={i} ref={i === said.length - 1 ? latest : undefined} className="scroll-mt-4"><Answer {...message} /></div>))}
+          {pending && <p role="status" className="animate-pulse text-muted">Looking it up</p>}
           {error ? <FormError>{messageOf(error)}</FormError> : null}
         </div>
         <form onSubmit={submit} className="sticky -bottom-6 -mx-6 mt-6 -mb-6 border-t border-line bg-white px-6 pt-4 pb-5">
