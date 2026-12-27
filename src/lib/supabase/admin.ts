@@ -16,7 +16,7 @@ function service(missing: string) {
 }
 const forAccounts = () => service("This server isn't set up to manage sign-in accounts yet. It needs its service-role key.");
 export const accounts = () => forAccounts().auth.admin;
-/** For the one function that ties an account to a participant, which nobody else may call. */
+/** For tying an account to a participant, and for sending invitations: functions that nobody else may call. */
 export const accountLinks = forAccounts;
 
 export const RECEIPTS = "payment-receipts";

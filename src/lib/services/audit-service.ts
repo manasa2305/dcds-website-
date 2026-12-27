@@ -26,6 +26,7 @@ const sentences: Record<string, (m: Record<string, unknown>) => string> = {
   ROLE_CHANGED: (m) => `${m.name} is now ${m.to === "ADMIN" ? "an admin" : "an organiser"}`,
   ANNOUNCER_CHANGED: (m) => (m.allowed ? "An organiser may now write announcements" : "An organiser may no longer write announcements"),
   ACCOUNT_LINKED: (m) => `${m.name}'s account linked to their registrations`,
+  INVITATIONS_REQUESTED: (m) => `Invitations requested for ${m.count} ${m.count === 1 ? "participant" : "participants"}`,
   PORTAL_REGISTERED: (m) => `${m.name} registered in the portal as ${m.code}`,
   PORTAL_SETTINGS_CHANGED: () => "Portal settings changed",
   PAYMENT_SUBMITTED: (m) => `${m.code} sent a payment receipt`,

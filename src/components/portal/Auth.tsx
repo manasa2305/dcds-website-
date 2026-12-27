@@ -36,7 +36,7 @@ function DemoSignIn() {
 const sides = {
   participant: {
     title: "Participant login", line: "Your ticket, your team, your event.",
-    about: "Use the email and password the organisers sent you.",
+    about: "Use your email, and the password you chose from your invitation or were given by the organisers.",
     help: "No login yet? The organisers email one to everyone registered on VIT's site. Ask them if yours hasn't come.",
     other: <>Organising an event? <Link href="/ops/login" className="link font-medium">Organiser sign-in</Link></>,
   },
@@ -126,13 +126,20 @@ export function ForgotScreen() {
   );
 }
 
-export function ResetScreen() {
+/** `invited`: they come from an invitation, choose their first password and go straight in. */
+export function ResetScreen({ invited = false }: { invited?: boolean }) {
+  const { signIn } = useAuth();
   const [client, setClient] = useState<SupabaseClient | null>();
+  const [email, setEmail] = useState("");
   useEffect(() => {
     let gone = false;
     // Reads the link's own session from the address, and takes it out of the address.
     const reset = linkClient(true);
-    void (reset?.auth.getSession() ?? Promise.resolve(undefined)).then((answer) => !gone && setClient(answer?.data.session && reset ? reset : null));
+    void (reset?.auth.getSession() ?? Promise.resolve(undefined)).then((answer) => {
+      if (gone) return;
+      setEmail(answer?.data.session?.user.email ?? "");
+      setClient(answer?.data.session && reset ? reset : null);
+    });
     return () => void (gone = true);
   }, []);
   const { errors, failure, pending, formProps } = useForm(newPasswordForm, async ({ password }) => {
@@ -141,19 +148,25 @@ export function ResetScreen() {
     if (error) throw passwordProblem(error);
     // Whoever else was signed in with the old password no longer is.
     await client.auth.signOut({ scope: "global" });
-    location.replace("/portal/login?reset=1");
+    if (invited && email) await signIn("participant", email, password, "/portal/dashboard").catch(() => location.replace("/portal/login?reset=1"));
+    else location.replace("/portal/login?reset=1");
   });
   return (
-    <Frame title="Choose a new password" line="Almost there.">
+    <Frame title={invited ? "Set up your account" : "Choose a new password"} line={invited ? "Welcome to DSCS." : "Almost there."}>
       {client === undefined ? <p role="status" className="mt-5 text-muted">Checking the link</p>
       : client === null ? (
-        <><p className="mt-5 mb-6">This link has expired or was already used.</p><ButtonLink href="/portal/forgot-password">Ask for a new one</ButtonLink></>
+        <>
+          <p className="mt-5 mb-6">{invited ? "This link has expired or was already used. Get a new one with the email you registered with, or log in if you have chosen a password." : "This link has expired or was already used."}</p>
+          <div className="flex flex-wrap gap-3"><ButtonLink href="/portal/forgot-password">Ask for a new one</ButtonLink>{invited && <ButtonLink href="/portal/login" variant="secondary">Log in</ButtonLink>}</div>
+        </>
       ) : (
         <form {...formProps} className="mt-8 space-y-5">
+          {invited && <p className="text-muted">Choose a password for <strong className="font-semibold text-obsidian [overflow-wrap:anywhere]">{email}</strong>. You log in with both from now on.</p>}
+          <input type="hidden" name="username" autoComplete="username" value={email} readOnly />
           <Input label="New password" name="password" type="password" autoComplete="new-password" error={errors.password} hint="8 characters or more, with a letter and a number" />
           <Input label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" error={errors.confirmPassword} />
           <FormError>{failure}</FormError>
-          <Button type="submit" size="lg" className="w-full" pending={pending && "Saving"}>Save password</Button>
+          <Button type="submit" size="lg" className="w-full" pending={pending && "Saving"}>{invited ? "Save and open the portal" : "Save password"}</Button>
         </form>
       )}
     </Frame>
