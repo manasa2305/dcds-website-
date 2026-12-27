@@ -2,6 +2,8 @@ const zone = "Asia/Kolkata";
 const make = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { timeZone: zone, ...options });
 
 const dateLong = make({ day: "numeric", month: "long", year: "numeric" });
+const dayMonth = make({ day: "numeric", month: "long" });
+const weekday = make({ weekday: "long" });
 const dateTime = make({ day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const timeOnly = make({ hour: "numeric", minute: "2-digit" });
 const isoDay = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
@@ -17,6 +19,9 @@ export const indiaDay = (at: string | Date) => isoDay.format(new Date(at));
 export const today = (offset = 0) => indiaDay(new Date(Date.now() + offset * 86_400_000));
 
 export const formatDay = (day: string) => dateLong.format(fromIndia(day, "12:00"));
+/** "20 January", and the day of the week. */
+export const formatDayMonth = (day: string) => dayMonth.format(fromIndia(day, "12:00"));
+export const formatWeekday = (day: string) => weekday.format(fromIndia(day, "12:00"));
 export const formatDateTime = (at: string) => dateTime.format(new Date(at));
 export const formatTime = (at: string) => timeOnly.format(new Date(at));
 /** "14:00" to "2:00 pm" */

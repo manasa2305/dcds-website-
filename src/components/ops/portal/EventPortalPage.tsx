@@ -148,7 +148,7 @@ function Settings({ eventId, settings: s }: { eventId: string; settings: PortalS
           </div>
         )}
       </Part>
-      <Part eventId={eventId} title="Registration" note="People can register only while the status above is Registration open, and within these times if you set them." boxes={["requireStudentNumber"]}>
+      <Part eventId={eventId} title="Registration" note="People register on VIT's site. These details are shown on the event's page." boxes={["requireStudentNumber"]}>
         {(errors) => (
           <div className={grid}>
             <Input label="Opens (optional)" name="registrationOpensAt" type="datetime-local" defaultValue={toField(s.registrationOpensAt)} error={errors.registrationOpensAt} />
@@ -159,7 +159,7 @@ function Settings({ eventId, settings: s }: { eventId: string; settings: PortalS
           </div>
         )}
       </Part>
-      <Part eventId={eventId} title="Payment" note="A new fee applies to registrations from then on. Those already made keep the fee they were given.">
+      <Part eventId={eventId} title="Payment" note="With a fee, imported participants send a receipt to get their pass. A new fee applies to everyone who hasn't sent one.">
         {(errors) => (
           <div className="space-y-5">
             <div className={grid}>

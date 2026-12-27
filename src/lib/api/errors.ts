@@ -1,6 +1,8 @@
 export type ApiErrorCode =
   | "UNAUTHENTICATED"
   | "FORBIDDEN"
+  /** A participant still has the temporary password they were sent. */
+  | "PASSWORD_CHANGE_REQUIRED"
   | "NOT_FOUND"
   | "VALIDATION"
   | "DUPLICATE"

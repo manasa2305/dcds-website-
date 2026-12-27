@@ -5,8 +5,8 @@ The [`FRONTEND_INTEGRATION.md`](../FRONTEND_INTEGRATION.md) in the root is Perso
 
 ## Set up a project (once)
 
-1. Create a project at supabase.com. Participants sign up by themselves, so set up **Authentication** as described in
-   [PARTICIPANT_PORTAL_IMPLEMENTATION.md](PARTICIPANT_PORTAL_IMPLEMENTATION.md#supabase-settings). Admin and staff accounts are still made by an admin.
+1. Create a project at supabase.com. Organisers make every account, so set up **Authentication** as described in
+   [PARTICIPANT_PORTAL_IMPLEMENTATION.md](PARTICIPANT_PORTAL_IMPLEMENTATION.md#supabase-settings). Admins make staff accounts, and `npm run participants:accounts` makes the participants'.
 2. Apply the migrations:
    ```bash
    npx supabase login
@@ -73,7 +73,7 @@ Your open questions, answered:
 | Deleting someone who received goodies | Refused, as in the demo. **Also refused once they have checked in**, which the demo allows |
 | Goodies for someone not checked in | Allowed, as in the demo |
 | Who writes `code` | The server, from the event's name: *Mock CTF Night* gives `MCN-001` |
-| How participants get their pass | Those who register in the portal see it there. For others, print or send it from *Participants* |
+| How participants get their pass | On their ticket in the portal, once they have a login and have paid. You can still print or send it from *Participants* |
 
 ## Person 3: CSV and reports
 

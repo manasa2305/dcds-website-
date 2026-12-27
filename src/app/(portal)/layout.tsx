@@ -9,7 +9,7 @@ const mona = Mona_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-m
 
 export const metadata: Metadata = {
   title: { default: "DSCS Events", template: "%s | DSCS Events" },
-  description: "Register for events of the Department Society of Cyber Security, VIT Chennai.",
+  description: "Events, CTFs and workshops of the Department Society of Cyber Security, VIT Chennai.",
   robots: { index: false, follow: false },
 };
 export const viewport: Viewport = { themeColor: "#050505" };

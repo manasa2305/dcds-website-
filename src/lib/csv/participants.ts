@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import { participantForm } from "@/lib/validation";
+import { participantRow } from "@/lib/validation";
 import type { ParticipantInput } from "@/types";
 
 /**
@@ -8,7 +8,8 @@ import type { ParticipantInput } from "@/types";
  * import dialog depends on them.
  */
 export type RowProblem = { line: number; message: string };
-export type ParsedParticipants = { rows: ParticipantInput[]; problems: RowProblem[] };
+export type ParticipantRow = ParticipantInput & { teamName?: string };
+export type ParsedParticipants = { rows: ParticipantRow[]; problems: RowProblem[] };
 
 export const TEMPLATE_HEADERS = ["name", "registrationNumber", "email", "phone", "college"] as const;
 
@@ -20,6 +21,8 @@ const aliases: Record<keyof ParticipantInput, string[]> = {
   phone: ["phone", "phonenumber", "phoneno", "mobile", "mobilenumber", "contact", "contactnumber"],
   college: ["college", "collegename", "institution", "university"],
 };
+/** Used when the list has it, and not missed when it doesn't. */
+const teamTitles = ["team", "teamname"];
 const plain = (title: string) => title.toLowerCase().replace(/[^a-z]/g, "");
 
 export const MAX_ROWS = 5000;
@@ -32,12 +35,13 @@ export async function parseParticipants(file: File): Promise<ParsedParticipants>
   if (missing.length) return { rows: [], problems: [{ line: 1, message: `Missing columns: ${missing.join(", ")}.` }] };
   if (parsed.data.length > MAX_ROWS) return { rows: [], problems: [{ line: 1, message: `The file has more than ${MAX_ROWS} rows. Split it up.` }] };
 
-  const rows: ParticipantInput[] = [];
+  const teamColumn = titles.find((title) => teamTitles.includes(plain(title)));
+  const rows: ParticipantRow[] = [];
   const problems: RowProblem[] = [];
   const seen = new Set<string>();
   parsed.data.forEach((raw, i) => {
     const line = i + 2; // The titles are line 1.
-    const row = participantForm.safeParse(Object.fromEntries(TEMPLATE_HEADERS.map((field) => [field, raw[columns.get(field) ?? ""] ?? ""])));
+    const row = participantRow.safeParse({ ...Object.fromEntries(TEMPLATE_HEADERS.map((field) => [field, raw[columns.get(field) ?? ""] ?? ""])), teamName: (teamColumn && raw[teamColumn]?.trim()) || undefined });
     if (!row.success) {
       problems.push({ line, message: row.error.issues.map((issue) => issue.message).join(" ") });
       return;

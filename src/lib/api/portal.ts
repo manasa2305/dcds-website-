@@ -15,14 +15,13 @@ const ops = (id: string, rest: string) => `/api/ops/events/${encodeURIComponent(
 const done = z.unknown();
 
 export const portalApi = {
-  signUp: (input: object) => request("POST", `${portal}/signup`, z.object({ confirmEmail: z.boolean() }), input),
+  publicEvents: () => request("GET", "/api/public/events", p.publicEventsSchema),
+  publicEvent: (id: string) => request("GET", `/api/public/events/${encodeURIComponent(id)}`, p.publicEventPageSchema),
   me: () => request("GET", `${portal}/me`, p.profileSchema),
   updateMe: (input: object) => request("PATCH", `${portal}/me`, p.profileSchema, input),
   dashboard: () => request("GET", `${portal}/dashboard`, p.dashboardSchema),
-  events: () => request("GET", `${portal}/events`, z.array(p.portalEventSchema)),
   event: (id: string) => request("GET", event(id), p.portalEventSchema),
   registration: (id: string) => request("GET", event(id, "/registration"), p.registrationSchema.nullable()),
-  register: (id: string, input: object) => request("POST", event(id, "/register"), p.registrationSchema, input),
   myEvents: () => request("GET", `${portal}/my-events`, z.array(p.myEventSchema)),
   payment: (id: string) => request("GET", event(id, "/payment"), p.paymentSchema),
   receipt: (paymentId: string) => request("GET", `${portal}/payments/${encodeURIComponent(paymentId)}/receipt`, z.object({ url: z.string() })),

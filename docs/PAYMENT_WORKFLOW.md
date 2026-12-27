@@ -10,8 +10,8 @@ sequenceDiagram
   participant S as Server
   participant D as Database and storage
   participant A as Admin
-  P->>S: registers
-  S->>D: registration PENDING, amount fixed
+  A->>S: imports participants, or sets the fee
+  S->>D: payment PENDING, with the amount
   P->>S: uploads the receipt
   S->>S: checks the file itself
   S->>D: private file, then submission PENDING
@@ -19,7 +19,7 @@ sequenceDiagram
   S-->>A: link that works for 60 seconds
   alt matches
     A->>D: approve
-    D-->>P: CONFIRMED, notification, QR pass
+    D-->>P: notification, QR code on the ticket
   else doesn't
     A->>D: reject, with a reason
     D-->>P: notification with the reason
@@ -31,10 +31,12 @@ sequenceDiagram
 
 | `payment_status` | Meaning | Registration |
 | --- | --- | --- |
-| `NOT_REQUIRED` | Free, or entered by an organiser | `CONFIRMED` |
-| `PENDING` | No receipt yet, or one is waiting for a decision | `PENDING` |
-| `REJECTED` | The last receipt was refused | `PENDING` |
+| `NOT_REQUIRED` | The event is free | `CONFIRMED` |
+| `PENDING` | No receipt yet, or one is waiting for a decision | `CONFIRMED`, without a QR code |
+| `REJECTED` | The last receipt was refused | `CONFIRMED`, without a QR code |
 | `APPROVED` | An admin approved it | `CONFIRMED` |
+
+Registrations made while the portal took them are `PENDING` until paid, as before, and can't check in.
 
 Each receipt has its own status, and `SUPERSEDED` means the participant replaced it before anyone decided. **No receipt is ever overwritten or deleted.**
 Who decided, when and why is on the receipt and in the activity log.
@@ -43,7 +45,8 @@ Who decided, when and why is on the receipt and in the activity log.
 
 | Rule | Why |
 | --- | --- |
-| The amount is fixed when someone registers | Raising the fee later doesn't change what they owe |
+| A new fee applies to everyone imported who hasn't sent a receipt | Organisers can import first and set it later. Whoever sent one keeps the amount it was for |
+| Organisers can still check in someone who hasn't paid, by name | They may have paid another way. The door is the organisers' decision |
 | One receipt at a time is waiting or approved | The database enforces it, so two admins or two uploads at once can't conflict |
 | The deadline stops only a first receipt | Someone who was rejected can still correct it |
 | At most ten receipts for a registration | Nobody can fill the storage |

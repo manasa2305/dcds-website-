@@ -6,8 +6,8 @@ An **announcement** is written by an organiser. A **notification** is a line in 
 
 | Visibility | Seen by | Notified |
 | --- | --- | --- |
-| `PUBLIC` | Every participant | Every participant |
-| `EVENT` | Every participant who can see the event | Those registered |
+| `PUBLIC` | Everyone, also without a login | Every participant |
+| `EVENT` | Everyone who can see the event, also without a login | Those registered |
 | `REGISTERED` | Those registered for the event | Those registered |
 | `INTERNAL` | Admins, and staff of the event | Nobody |
 
@@ -29,9 +29,11 @@ Admins, for every event and for everyone. Staff only for events where an admin t
 
 | Type | Made when |
 | --- | --- |
-| `REGISTRATION` | Someone registers, or their registration is confirmed, cancelled or restored |
+| `REGISTRATION` | An event is added to someone, or their registration is confirmed, cancelled or restored |
 | `PAYMENT` | A receipt arrives, is approved or is rejected |
 | `ANNOUNCEMENT` | One that is for them is published |
+| `CTF_UPDATE` | The same, when its category is *CTF update* or *Challenge update* |
+| `REMINDER` | An event of theirs starts within a day, or a receipt is due within two days. Once each |
 | `SCHEDULE` | The schedule, date, time or venue of their event changes. One unread message for each event, however often it is edited |
 | `EVENT_STATUS` | An admin changes the status participants see, or completes or cancels the event |
 

@@ -81,6 +81,8 @@ Personal details belong to the person, so editing them changes every event that 
 "pagination": { "page": 2, "pageSize": 50, "total": 320, "totalPages": 7 }
 ```
 
+`teamName` is optional when adding or importing someone. In a CSV file its column is *team* or *team name*.
+
 **Import.** Good rows are added even when others fail, in one transaction. Rows count from 1 in the list you sent.
 
 ```json

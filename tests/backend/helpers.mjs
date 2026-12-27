@@ -38,20 +38,18 @@ export async function linkFor(email) {
   }
   throw new Error(`No email came for ${email}`);
 }
-export const signupInput = (over = {}) => {
-  const password = `${randomUUID()}a1`;
-  return { name: `Portal ${randomBytes(3).toString("hex")}`, email: `${randomUUID()}@example.com`, phone: "+91 98765 43210", college: "Test College", department: "Computer Science", year: "2", password, confirmPassword: password, ...over };
-};
-/** Signs up through the portal, opens the link in the email and signs in, as a person would. */
-export async function participant(over) {
-  const input = signupInput(over);
-  const made = await api()("POST", "/api/portal/signup", input);
-  assert.equal(made.status, 201, JSON.stringify(made.json));
-  await fetch(await linkFor(input.email), { redirect: "manual" });
-  const { data, error } = await createClient(url, anonKey, quiet).auth.signInWithPassword({ email: input.email, password: input.password });
-  assert.ifError(error);
-  const token = data.session.access_token;
-  return { ...input, id: data.user.id, token, session: data.session, api: api(token), db: direct(token) };
+
+let desk;
+/** Someone organisers imported, with an account from them. `temporary` leaves them with the password they were sent. */
+export async function participant({ name = `Portal ${randomBytes(3).toString("hex")}`, temporary = false, ...over } = {}) {
+  desk ??= person("ADMIN").then(async (admin) => ({ admin, event: await make(admin, "/api/events", eventInput()) }));
+  const [{ admin, event }, who] = await Promise.all([desk, person("PARTICIPANT", name)]);
+  const { id } = await make(admin, `/api/events/${event.id}/participants`, participantInput({ name, email: who.email, college: "Test College", ...over }));
+  const { data } = await service.from("event_registrations").select("participant_id").eq("id", id).single();
+  // Only the person is wanted: each test registers them for what it needs.
+  assert.ifError((await service.from("event_registrations").delete().eq("id", id)).error);
+  assert.ifError((await service.rpc("provision_participant", { p_participant_id: data.participant_id, p_user_id: who.id, p_temporary: temporary })).error);
+  return who;
 }
 
 /** The smallest files of each kind that hold together. */

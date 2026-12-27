@@ -1,11 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { ApiError, isMock } from "@/lib/api";
 import { portalApi as api } from "@/lib/api/portal";
 import { supabase } from "@/lib/supabase/client";
-import { mailProblem } from "@/lib/utils/mail";
 import type { ContentKind } from "@/types/portal";
 
 /** Everything here starts with "portal" or "ops-portal", so one call can mark it all as out of date. */
@@ -14,12 +13,13 @@ const ops = (...rest: string[]) => ["ops-portal", ...rest];
 const soon = 30_000;
 const enabled = !isMock;
 
-export const useMe = () => useQuery({ queryKey: own("me"), queryFn: api.me, staleTime: Infinity, enabled });
+export const useMe = (wanted = true) => useQuery({ queryKey: own("me"), queryFn: api.me, staleTime: Infinity, enabled: enabled && wanted });
+/** What anyone can see. Kept apart from "portal", because it never depends on who is asking. */
+export const usePublicEvents = () => useQuery({ queryKey: ["public", "events"], queryFn: api.publicEvents, enabled });
+export const usePublicEvent = (id: string) => useQuery({ queryKey: ["public", "event", id], queryFn: () => api.publicEvent(id), refetchInterval: 2 * soon, enabled });
 export const useDashboard = () => useQuery({ queryKey: own("dashboard"), queryFn: api.dashboard, refetchInterval: 2 * soon });
-export const usePortalEvents = () => useQuery({ queryKey: own("events"), queryFn: api.events });
 export const usePortalEvent = (id: string) => useQuery({ queryKey: own("event", id), queryFn: () => api.event(id), refetchInterval: 2 * soon });
-export const useRegistration = (id: string) => useQuery({ queryKey: own("event", id, "registration"), queryFn: () => api.registration(id), refetchInterval: 2 * soon });
-export const useMyEvents = () => useQuery({ queryKey: own("my-events"), queryFn: api.myEvents });
+export const useMyEvents = (wanted = true) => useQuery({ queryKey: own("my-events"), queryFn: api.myEvents, enabled: enabled && wanted });
 export const usePayment = (id: string) => useQuery({ queryKey: own("event", id, "payment"), queryFn: () => api.payment(id), refetchInterval: soon });
 export const useMilestones = (id: string) => useQuery({ queryKey: own("event", id, "milestones"), queryFn: () => api.milestones(id), refetchInterval: 2 * soon });
 export const useSchedule = (id: string) => useQuery({ queryKey: own("event", id, "schedule"), queryFn: () => api.schedule(id), refetchInterval: 2 * soon });
@@ -55,18 +55,31 @@ const auth = () => {
   return found;
 };
 
+/** Whether this browser has a session. Undefined until it is known. Says nothing about whose it is. */
+export function useSignedIn(): boolean | undefined {
+  const [signedIn, setSignedIn] = useState<boolean>();
+  useEffect(() => {
+    const found = supabase()?.auth;
+    void (found?.getSession() ?? Promise.resolve(undefined)).then((answer) => setSignedIn(Boolean(answer?.data.session)));
+    const watch = found?.onAuthStateChange((_event, session) => setSignedIn(Boolean(session)));
+    return () => watch?.data.subscription.unsubscribe();
+  }, []);
+  return signedIn;
+}
+
 export function usePortalAuth() {
   const client = useQueryClient();
-  const router = useRouter();
   return {
     signOut: async () => {
       await auth().signOut({ scope: "local" });
-      client.clear();
-      router.replace("/portal/login");
+      // A full load, so nothing of theirs stays in memory for the next person at this computer.
+      location.replace("/");
     },
-    resend: async (email: string) => {
-      const { error } = await auth().resend({ type: "signup", email, options: { emailRedirectTo: `${location.origin}/portal/login?confirmed=1` } });
-      if (error) throw new ApiError("SERVER", mailProblem(error) ?? "The email couldn't be sent. Try again in a moment.");
+    /** In place of the temporary one they have just signed in with. The database sees the change and lets them in. */
+    replaceTemporaryPassword: async (password: string) => {
+      const { error } = await auth().updateUser({ password });
+      if (error) throw passwordProblem(error);
+      await client.resetQueries({ queryKey: ["portal"] });
     },
     changePassword: async (email: string, current: string, password: string) => {
       const check = await auth().signInWithPassword({ email, password: current });

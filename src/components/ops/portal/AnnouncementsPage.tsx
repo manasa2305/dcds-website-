@@ -26,7 +26,7 @@ import { LiveOnly } from "./PaymentsPage";
 
 type Events = { id: string; name: string }[];
 const audience: Record<OpsAnnouncement["visibility"], string> = {
-  PUBLIC: "Every participant", EVENT: "Anyone who can see the event", REGISTERED: "Participants registered for the event", INTERNAL: "Organisers only",
+  PUBLIC: "Everyone, also without a login", EVENT: "Anyone who can see the event", REGISTERED: "Participants registered for the event", INTERNAL: "Organisers only",
 };
 type State = "DRAFT" | "SCHEDULED" | "PUBLISHED" | "ARCHIVED";
 const stateOf = (a: OpsAnnouncement): State => (a.status === "PUBLISHED" && a.publishedAt && Date.parse(a.publishedAt) > Date.now() ? "SCHEDULED" : a.status);

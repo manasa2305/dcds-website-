@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import type { Announcement, MyEvent, PortalEvent, PortalEventStatus, Registration } from "@/types/portal";
+import type { Announcement, MyEvent, PortalEventStatus, Registration } from "@/types/portal";
 import { Badge } from "../ops/ui/Badge";
 
 type Tone = NonNullable<ComponentProps<typeof Badge>["tone"]>;
@@ -26,8 +26,6 @@ export function PortalStatus({ status }: { status: PortalEventStatus }) {
   );
 }
 
-export const registrationWords: Record<PortalEvent["registrationState"], string> = { OPEN: "Registration is open", NOT_OPEN: "Registration hasn't opened yet", CLOSED: "Registration is closed", FULL: "This event is full" };
-
 export function RegistrationBadge({ status }: { status: Registration["registrationStatus"] }) {
   const [tone, label] = ({ PENDING: ["strong", "Not confirmed yet"], CONFIRMED: ["solid", "Confirmed"], CANCELLED: ["outline", "Cancelled"] } as const)[status];
   return <Badge tone={tone}>{label}</Badge>;
@@ -36,8 +34,8 @@ export function RegistrationBadge({ status }: { status: Registration["registrati
 /** Waiting for a receipt and waiting for an organiser are both PENDING, but only one of them needs the participant. */
 export function paymentState(registration: Pick<Registration, "paymentStatus">, hasReceipt: boolean) {
   const { paymentStatus: status } = registration;
-  if (status === "PENDING") return hasReceipt ? (["outline", "Payment being checked"] as const) : (["strong", "Payment needed"] as const);
-  return ({ NOT_REQUIRED: ["soft", "No payment needed"], APPROVED: ["solid", "Payment approved"], REJECTED: ["strong", "Payment rejected"] } as const)[status];
+  if (status === "PENDING") return hasReceipt ? (["outline", "Payment pending verification"] as const) : (["strong", "Receipt needed"] as const);
+  return ({ NOT_REQUIRED: ["soft", "Payment not required"], APPROVED: ["solid", "Payment approved"], REJECTED: ["strong", "Payment rejected"] } as const)[status];
 }
 export function PaymentBadge({ registration, hasReceipt }: { registration: Registration; hasReceipt: boolean }) {
   const [tone, label] = paymentState(registration, hasReceipt);
@@ -45,7 +43,16 @@ export function PaymentBadge({ registration, hasReceipt }: { registration: Regis
 }
 /** True when the next step is the participant's: a first receipt, or a new one after a rejection. */
 export const needsPayment = ({ registration, receipt }: Pick<MyEvent, "registration" | "receipt">) =>
-  registration.registrationStatus === "PENDING" && (registration.paymentStatus === "REJECTED" || (registration.paymentStatus === "PENDING" && !receipt));
+  registration.registrationStatus !== "CANCELLED" && (registration.paymentStatus === "REJECTED" || (registration.paymentStatus === "PENDING" && !receipt));
+
+/** Whether the pass can be used, which the server decides: it sends the code only when it can. */
+export function ticketState({ event, registration: r }: Pick<MyEvent, "event" | "registration">) {
+  if (r.registrationStatus === "CANCELLED") return ["outline", "Cancelled"] as const;
+  if (r.checkedInAt) return ["soft", "Checked in"] as const;
+  if (event.currentStatus === "CANCELLED") return ["outline", "Event cancelled"] as const;
+  if (event.currentStatus === "COMPLETED") return ["soft", "Event over"] as const;
+  return r.qrToken ? (["solid", "Ticket ready"] as const) : (["strong", "Ticket waits for payment"] as const);
+}
 
 /** "CHALLENGE_UPDATE" to "Challenge update", for lists of plain choices. */
 export function words(value: string) {

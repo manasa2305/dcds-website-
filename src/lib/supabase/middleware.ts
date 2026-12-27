@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseKey, supabaseUrl } from "./config";
 
 /** Pages for people who aren't signed in. */
-const open = ["/ops/login", "/portal/login", "/portal/signup", "/portal/forgot-password", "/portal/reset-password"];
+const open = /^\/(ops\/login|portal\/(login|forgot-password|reset-password|events(\/[^/]+)?))$/;
 
 /**
  * Renews the session cookies and sends signed-out people to the sign-in page before
@@ -28,7 +28,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   // No claims and no error means nobody is signed in. After an error, such as Supabase being
   // out of reach, let the page open and say so itself.
   const { pathname } = request.nextUrl;
-  if (!data && !error && !open.includes(pathname)) {
+  if (!data && !error && !open.test(pathname)) {
     const login = new URL(pathname.startsWith("/portal") ? "/portal/login" : "/ops/login", request.url);
     if (pathname.startsWith("/portal/")) login.searchParams.set("next", pathname);
     const redirect = NextResponse.redirect(login);

@@ -34,7 +34,7 @@ export function clientFor(accessToken: string): SupabaseClient {
   });
 }
 
-/** Talks to Supabase as nobody in particular, for signing up. */
+/** Talks to Supabase as nobody in particular, for what anyone may see. */
 export function publicClient(): SupabaseClient {
   const { url, key } = settings();
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });

@@ -31,6 +31,8 @@ export const participantForm = z.object({
   phone: z.string().trim().regex(/^\+?[\d\s-]{7,16}$/, "Enter a valid phone number."),
   college: text("the college"),
 });
+/** A list may also say which team someone is in. */
+export const participantRow = participantForm.extend({ teamName: z.string().trim().max(80, "Keep the team name under 80 characters.").optional() });
 
 export const goodieForm = z.object({
   name: text("a name for the item", 60),

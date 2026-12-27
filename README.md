@@ -8,7 +8,7 @@ npm run dev     # http://localhost:3000, with demo data
 ```
 
 Without a Supabase project, `npm run dev` shows invented records that reset on reload. [docs/FRONTEND_INTEGRATION.md](docs/FRONTEND_INTEGRATION.md) says how to connect one.
-Participants sign up, register and send payment receipts at `/portal`, which needs that connection.
+Anyone can browse events at `/`. Participants log in at `/portal/login` with what the organisers sent them. Both need that connection.
 
 - [FRONTEND_INTEGRATION.md](FRONTEND_INTEGRATION.md): endpoints, data shapes, environment variables, who owns what
 - [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md): colours, type and components

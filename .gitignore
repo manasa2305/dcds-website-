@@ -6,6 +6,8 @@ coverage
 # Secrets: only the example file is ever committed
 .env*
 !.env.example
+# Participants' temporary passwords, written by npm run participants:accounts
+/credentials
 
 # Generated
 *.tsbuildinfo

@@ -18,31 +18,12 @@ export const password = z.string().min(8, "Use 8 characters or more.").max(72, "
   .refine((value) => /[A-Za-z]/.test(value) && /\d/.test(value), "Use at least one letter and one number.");
 const same = { path: ["confirmPassword"], message: "The passwords don't match." };
 
-const personal = {
-  name: text("your full name"),
-  phone,
-  college: text("your college"),
-  department: text("your department"),
-  year: text("your year of study", 20),
-  studentNumber: optional(text("your student number", 40)),
-};
-
-/** A role sent along is ignored: unknown fields are dropped here, and the database never reads one. */
-export const signupInput = z.object({ ...personal, email: email.transform((value) => value.toLowerCase()), password, confirmPassword: z.string() })
-  .refine((v) => v.password === v.confirmPassword, same);
-export const profileUpdate = z.object(personal).partial();
+/** The rest of a profile comes from the registration, and only organisers can correct it. */
+export const profileUpdate = z.object({ phone });
 export const newPasswordForm = z.object({ password, confirmPassword: z.string() }).refine((v) => v.password === v.confirmPassword, same);
 export const changePasswordForm = z.object({ currentPassword: z.string().min(1, "Enter your current password."), password, confirmPassword: z.string() })
   .refine((v) => v.password === v.confirmPassword, same);
 export const forgotForm = z.object({ email });
-
-/** The questions and team rules are the event's, so the database checks those. */
-export const registrationInput = z.object({
-  ...personal,
-  teamName: optional(text("a team name", 80)),
-  teamMembers: z.array(z.object({ name: text("every team member's name"), email: optional(email) })).max(20).default([]),
-  answers: z.record(z.string().max(40), z.string().max(2000, "Keep this under 2000 characters.")).default({}),
-});
 
 export const RECEIPT_TYPES = { "image/jpeg": ["jpg", "jpeg"], "image/png": ["png"], "application/pdf": ["pdf"] } as const;
 /** Some hosts refuse requests over 4.5 MB before our code sees them. */

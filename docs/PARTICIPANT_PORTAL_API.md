@@ -3,19 +3,26 @@
 The [rules for every endpoint](API_CONTRACT.md#rules-for-every-endpoint) apply: the same envelope, sign-in and error codes. Answers are defined in
 [`src/types/portal.ts`](../src/types/portal.ts) and requests in [`src/lib/validations/portal.ts`](../src/lib/validations/portal.ts). The pages and the server share both.
 
+## For everyone
+
+No sign-in, and the same answer for everyone.
+
+| | `/api/public` | |
+| --- | --- | --- |
+| `GET` | `/events` | `{ events, announcements }`: published events, and announcements for everybody |
+| `GET` | `/events/[eventId]` | `{ event, milestones, schedule, rules, resources, announcements }`, public parts only. 404 when it isn't published |
+
 ## For participants
 
-All need a participant account, except signing up. Admins and staff get 403.
+All need a participant account that organisers made. Admins and staff get 403. With a temporary password every one answers 403 `PASSWORD_CHANGE_REQUIRED`.
 
 **No endpoint takes a participant or registration ID.** The server uses the caller's own registration for the event in the address.
 
 | | `/api/portal` | |
 | --- | --- | --- |
-| `POST` | `/signup` | `{ name, email, phone, college, department, year, studentNumber?, password, confirmPassword }`. Gives `{ confirmEmail }`. Anything else sent, such as a role, is ignored |
-| `GET` `PATCH` | `/me` | Profile. The email can't be changed here |
+| `GET` `PATCH` | `/me` | Profile. Only `phone` can be changed; anything else sent is ignored |
 | `GET` | `/dashboard` | My events, latest announcements, dates coming up |
-| `GET` | `/events`, `/events/[eventId]` | Published events. Others are 404 |
-| `POST` | `/events/[eventId]/register` | `{ name, phone, college, department, year, studentNumber?, teamName?, teamMembers?: [{ name, email? }], answers?: { key: text } }` |
+| `GET` | `/events/[eventId]` | A published event, with how to pay. Others are 404 |
 | `GET` | `/events/[eventId]/registration` | Mine, or `null` |
 | `GET` | `/events/[eventId]/payment` | Status, every receipt sent, and whether one can be sent now |
 | `POST` | `/events/[eventId]/payment/receipt` | Form data: `receipt` (file), `reference?`. The first receipt, or a replacement for one still waiting |
@@ -30,7 +37,7 @@ All need a participant account, except signing up. Admins and staff get 403.
 | `PATCH` | `/notifications/[notificationId]/read` | |
 | `POST` | `/notifications/read` | Marks all as read |
 
-A registration's `qrToken` is `null` until it is confirmed.
+A registration's `qrToken` is `null` until it is confirmed and `paymentStatus` is `APPROVED` or `NOT_REQUIRED`. `teamMates` has the names of others in the same team.
 
 ## For organisers
 

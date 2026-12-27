@@ -3,9 +3,14 @@ import { randomUUID } from "node:crypto";
 import { before, describe, test } from "node:test";
 import { createClient } from "@supabase/supabase-js";
 import * as p from "../../src/types/portal.ts";
-import { api, assign, direct, eventInput, files, goodieInput, linkFor, make, participant, participantInput, person, service, signupInput, tally, upload, world } from "./helpers.mjs";
+import { execFile, execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import Papa from "papaparse";
+import { api, assign, direct, eventInput, files, goodieInput, linkFor, make, participant, participantInput, person, service, tally, upload, world } from "./helpers.mjs";
 
-const details = (over = {}) => ({ name: "Asha Rao", phone: "+91 98765 43210", college: "Test College", department: "CSE", year: "3", ...over });
 const day = 86_400_000;
 const from = (ms) => new Date(Date.now() + ms).toISOString();
 
@@ -16,9 +21,11 @@ async function open(admin, settings = {}, event = {}) {
   assert.equal(saved.status, 200, JSON.stringify(saved.json));
   return { ...made, path: `/api/portal/events/${made.id}`, ops: `/api/ops/events/${made.id}` };
 }
+/** As organisers do it: they add the person to the event, from the list VIT's site gives them. */
 const register = async (who, event, over) => {
-  const answer = await who.api("POST", `${event.path}/register`, details(over), p.registrationSchema);
-  assert.equal(answer.status, 201, JSON.stringify(answer.json));
+  await make(w.admin, `/api/events/${event.id}/participants`, participantInput({ name: who.name, email: who.email, ...over }));
+  const answer = await who.api("GET", `${event.path}/registration`, undefined, p.registrationSchema);
+  assert.equal(answer.status, 200, JSON.stringify(answer.json));
   return answer.data;
 };
 const refused = (answer, status, code, words) => {
@@ -28,6 +35,14 @@ const refused = (answer, status, code, words) => {
 };
 const noticesOf = async (who) => (await who.api("GET", "/api/portal/notifications", undefined, p.notificationsSchema)).data;
 
+const newClient = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+const signedIn = async ({ email, password }) => {
+  const client = newClient();
+  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  assert.ifError(error);
+  return { client, token: data.session.access_token };
+};
+
 let w, asha, bala, paid;
 before(async () => {
   w = await world();
@@ -36,45 +51,48 @@ before(async () => {
 });
 
 describe("participant accounts", () => {
-  test("signing up gives a participant, whatever else is sent", async () => {
-    const who = await participant({ role: "ADMIN", app_metadata: { role: "ADMIN" } });
-    const { data } = await service.from("profiles").select("role").eq("id", who.id).single();
-    assert.equal(data.role, "PARTICIPANT");
-    const me = await who.api("GET", "/api/portal/me", undefined, p.profileSchema);
-    assert.equal(me.data.college, "Test College");
-    assert.equal(me.data.emailConfirmed, true);
+  test("nobody can make an account", async () => {
+    const made = await direct().auth.signUp({ email: `${randomUUID()}@example.com`, password: "password-123", options: { data: { full_name: "Mallory", role: "ADMIN" } } });
+    assert.equal(made.error?.code, "signup_disabled");
+    assert.equal((await fetch(`${process.env.API_URL}/api/portal/signup`, { method: "POST", body: "{}" })).status, 404);
   });
 
-  test("going around our API with a role in the sign-up data doesn't help either", async () => {
-    const email = `${randomUUID()}@example.com`;
-    const { data, error } = await direct().auth.signUp({ email, password: "password-123", options: { data: { full_name: "Mallory", role: "ADMIN", phone: "not a phone" } } });
-    assert.ifError(error);
-    assert.equal((await service.from("profiles").select("role").eq("id", data.user.id).single()).data.role, "PARTICIPANT");
+  test("an account that the organisers didn't link opens nothing, even if Supabase were set to allow signing up", async () => {
+    const stranger = await person("PARTICIPANT", "Asha Rao");
+    for (const path of ["me", "dashboard", "my-events", "notifications", `events/${paid.id}`]) refused(await stranger.api("GET", `/api/portal/${path}`), 403, "FORBIDDEN", /isn't linked/);
+    for (const view of ["portal_events", "my_registrations", "participants", "event_registrations", "event_milestones", "announcements"]) assert.deepEqual((await stranger.db.from(view).select("*")).data, [], view);
+    assert.equal((await stranger.db.rpc("portal_me")).error?.hint, "FORBIDDEN");
   });
 
-  test("signing in is refused until the email is confirmed", async () => {
-    const input = signupInput();
-    assert.equal((await api()("POST", "/api/portal/signup", input)).data.confirmEmail, true);
-    const signIn = () => direct().auth.signInWithPassword(input);
-    assert.equal((await signIn()).error?.code, "email_not_confirmed");
-    await fetch(await linkFor(input.email), { redirect: "manual" });
-    assert.ifError((await signIn()).error);
+  test("a temporary password opens nothing until it is replaced", async () => {
+    const who = await participant({ temporary: true });
+    const event = await open(w.admin);
+    await make(w.admin, `/api/events/${event.id}/participants`, participantInput({ name: who.name, email: who.email }));
+    for (const path of ["me", "my-events", "dashboard"]) refused(await who.api("GET", `/api/portal/${path}`), 403, "PASSWORD_CHANGE_REQUIRED");
+    assert.deepEqual((await who.db.from("my_registrations").select("*")).data, []);
+    assert.equal((await who.db.rpc("portal_me")).error?.hint, "PASSWORD_CHANGE_REQUIRED");
+    assert.equal((await who.db.from("profiles").update({ must_change_password: false }).eq("id", who.id)).error?.code, "42501");
+
+    const { client } = await signedIn(who);
+    assert.equal((await client.auth.updateUser({ password: who.password })).error?.code, "same_password");
+    await client.auth.updateUser({ data: { full_name: "Changed" } });
+    refused(await who.api("GET", "/api/portal/me"), 403, "PASSWORD_CHANGE_REQUIRED");
+    assert.ifError((await client.auth.updateUser({ password: "my-own-password-1" })).error);
+    const token = (await client.auth.getSession()).data.session.access_token;
+    assert.deepEqual((await api(token)("GET", "/api/portal/my-events", undefined, p.myEventSchema.array())).data.map((row) => row.event.id), [event.id]);
   });
 
-  test("a second account with the same email is refused, also in capitals", async () => {
-    refused(await api()("POST", "/api/portal/signup", signupInput({ email: asha.email })), 409, "DUPLICATE");
-    refused(await api()("POST", "/api/portal/signup", signupInput({ email: asha.email.toUpperCase() })), 409, "DUPLICATE");
-  });
-
-  test("every field is checked", async () => {
-    for (const [over, path] of [
-      [{ name: " " }, "name"], [{ email: "nope" }, "email"], [{ phone: "12" }, "phone"], [{ college: "" }, "college"], [{ department: "" }, "department"], [{ year: "" }, "year"],
-      [{ password: "short1", confirmPassword: "short1" }, "password"], [{ password: "onlyletters", confirmPassword: "onlyletters" }, "password"], [{ confirmPassword: "different1" }, "confirmPassword"],
-    ]) {
-      const answer = await api()("POST", "/api/portal/signup", signupInput(over));
-      refused(answer, 422, "VALIDATION_ERROR");
-      assert.ok(answer.json.error.fields.some((field) => field.path === path), `${path} is named`);
-    }
+  test("only the service role links accounts, and only to the right person", async () => {
+    const other = await participant();
+    const listed = await make(w.admin, `/api/events/${(await open(w.admin)).id}/participants`, participantInput());
+    const { data: { participant_id } } = await service.from("event_registrations").select("participant_id").eq("id", listed.id).single();
+    const record = { id: participant_id };
+    const link = (db, participantId, userId) => db.rpc("provision_participant", { p_participant_id: participantId, p_user_id: userId, p_temporary: false });
+    for (const db of [asha.db, w.admin.db, direct()]) assert.equal((await link(db, record.id, asha.id)).error?.code, "42501");
+    assert.match((await link(service, record.id, asha.id)).error.message, /email isn't/);
+    assert.equal((await link(service, record.id, w.admin.id)).error.hint, "FORBIDDEN");
+    const { data: ashas } = await service.from("participants").select("id").eq("user_id", asha.id).single();
+    assert.equal((await link(service, ashas.id, other.id)).error.hint, "DUPLICATE");
   });
 
   test("a forgotten password can be replaced with the link in the email", async () => {
@@ -84,27 +102,147 @@ describe("participant accounts", () => {
     const landed = (await fetch(await linkFor(who.email), { redirect: "manual" })).headers.get("location");
     assert.match(landed, /^http:\/\/localhost:3000\/portal\/reset-password#/);
     const token = new URLSearchParams(new URL(landed).hash.slice(1));
-    const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+    const client = newClient();
     await client.auth.setSession({ access_token: token.get("access_token"), refresh_token: token.get("refresh_token") });
     assert.ifError((await client.auth.updateUser({ password: "a-new-password-1" })).error);
     assert.ok((await direct().auth.signInWithPassword(who)).error);
     assert.ifError((await direct().auth.signInWithPassword({ email: who.email, password: "a-new-password-1" })).error);
   });
 
-  test("the profile changes only what it may", async () => {
+  test("participants change only their phone number", async () => {
     const who = await participant();
-    const saved = await who.api("PATCH", "/api/portal/me", { college: "New College", role: "ADMIN", email: "x@example.com", id: asha.id }, p.profileSchema);
-    assert.equal(saved.data.college, "New College");
-    assert.equal(saved.data.email, who.email);
-    assert.equal((await service.from("profiles").select("role").eq("id", who.id).single()).data.role, "PARTICIPANT");
+    const saved = await who.api("PATCH", "/api/portal/me", { phone: "+91 90000 00000", name: "Asha Rao", college: "Other", studentNumber: "21BCE0001", role: "ADMIN", email: asha.email, id: asha.id }, p.profileSchema);
+    assert.deepEqual([saved.data.phone, saved.data.name, saved.data.college, saved.data.studentNumber, saved.data.email], ["+91 90000 00000", who.name, "Test College", "", who.email]);
+    assert.ifError((await who.db.rpc("update_my_profile", { p_input: { name: "Asha Rao", student_number: "x", studentNumber: "x", college: "x" } })).error);
+    assert.deepEqual([(await who.api("GET", "/api/portal/me")).data.name, (await who.api("GET", "/api/portal/me")).data.studentNumber], [who.name, ""]);
     refused(await who.api("PATCH", "/api/portal/me", { phone: "x" }), 422, "VALIDATION_ERROR");
+  });
+});
+
+describe("handing out accounts", () => {
+  const run = async (...args) => {
+    const out = mkdtempSync(join(tmpdir(), "logins-"));
+    try {
+      const { stdout } = await promisify(execFile)(process.execPath, ["scripts/participant-accounts.mjs", "--out", out, ...args], { env: process.env });
+      const files = readdirSync(out);
+      return { stdout, logins: files.length ? Papa.parse(readFileSync(join(out, files[0]), "utf8").replace(/^\uFEFF/, "").trim(), { header: true }).data : [] };
+    } finally {
+      rmSync(out, { recursive: true });
+    }
+  };
+
+  test("everyone imported gets a login of their own, once, and sees their registration", async () => {
+    const event = await open(w.admin);
+    const shared = `${randomUUID()}@example.com`;
+    const [one, two, a, b, organiser] = [participantInput(), participantInput(), participantInput({ email: shared }), participantInput({ email: shared }), participantInput({ email: w.staff.email })];
+    // A stranger got hold of the address before its owner did.
+    const squatter = await person("PARTICIPANT");
+    two.email = squatter.email;
+    const { data } = await w.admin.api("POST", `/api/events/${event.id}/participants/import`, { participants: [{ ...one, teamName: "Null Pointers" }, { ...two, teamName: "null pointers" }, a, b, organiser] });
+    assert.equal(data.imported, 5);
+
+    assert.match((await run("--event", event.id, "--dry-run")).stdout, /^2 people would/);
+    const { stdout, logins } = await run("--event", event.id);
+    assert.deepEqual(logins.map((l) => l.email).sort(), [one.email, two.email].sort());
+    assert.match(stdout, /3 left out/);
+    assert.ok(!logins.some((l) => stdout.includes(l.temporary_password)), "passwords aren't printed");
+    refused(await squatter.api("GET", "/api/portal/me"), 401, "UNAUTHENTICATED");
+
+    const login = logins.find((l) => l.email === one.email);
+    const { client, token } = await signedIn({ email: login.email, password: login.temporary_password });
+    refused(await api(token)("GET", "/api/portal/my-events"), 403, "PASSWORD_CHANGE_REQUIRED");
+    assert.ifError((await client.auth.updateUser({ password: "my-own-password-1" })).error);
+    const { data: mine } = await api(token)("GET", "/api/portal/my-events", undefined, p.myEventSchema.array());
+    assert.deepEqual(mine.map(({ event: e, registration: r }) => [e.id, r.registrationNumber, r.fullName, r.registrationData.teamName, r.teamMates]), [[event.id, one.registrationNumber, one.name, "Null Pointers", [two.name]]]);
+
+    // Again: nobody new, and nobody's password touched.
+    assert.deepEqual((await run("--event", event.id)).logins, []);
+    assert.ifError((await direct().auth.signInWithPassword({ email: one.email, password: "my-own-password-1" })).error);
+
+    // Imported into a second event: it appears without another account, and the person is told.
+    const second = await open(w.admin);
+    await make(w.admin, `/api/events/${second.id}/participants`, participantInput({ name: one.name, email: one.email }));
+    assert.equal((await api(token)("GET", "/api/portal/my-events")).data.length, 2);
+    assert.ok((await noticesOf({ api: api(token) })).notifications.some((n) => n.title === "Event added" && n.eventId === second.id));
+
+    const [reset] = (await run("--reset", one.email.toUpperCase())).logins;
+    assert.ok((await direct().auth.signInWithPassword({ email: one.email, password: "my-own-password-1" })).error);
+    refused(await api(token)("GET", "/api/portal/me"), 401, "UNAUTHENTICATED");
+    refused(await api((await signedIn({ email: one.email, password: reset.temporary_password })).token)("GET", "/api/portal/me"), 403, "PASSWORD_CHANGE_REQUIRED");
+  });
+
+  test("an old account that signed up is linked only when its email was proven", async () => {
+    // Accounts like this can't be made any more, so the database's owner makes one.
+    const sql = (text) => execFileSync("docker", ["exec", "-i", "-e", `PGPASSWORD=${process.env.DB_PASSWORD}`, process.env.DB_CONTAINER, "psql", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-q"], { input: text });
+    const [proven, doubtful] = await Promise.all([person("PARTICIPANT", "Old Hand"), person("PARTICIPANT", "Someone Else")]);
+    for (const who of [proven, doubtful]) sql(`insert into public.participants (full_name, email, user_id, from_account) values ('${who.name}', '${who.email}', '${who.id}', true);`);
+    sql(`update auth.users set confirmation_sent_at = email_confirmed_at where id = '${proven.id}';`);
+    const event = await open(w.admin);
+    for (const who of [proven, doubtful]) await make(w.admin, `/api/events/${event.id}/participants`, participantInput({ name: who.name, email: who.email }));
+    const { stdout, logins } = await run("--event", event.id);
+    assert.deepEqual(logins.map((l) => [l.email, l.temporary_password]), [[proven.email, ""]]);
+    assert.match(stdout, /Someone Else.*already belongs to another participant/);
+    assert.deepEqual((await proven.api("GET", "/api/portal/my-events")).data.map((row) => row.event.id), [event.id]);
+    assert.deepEqual((await doubtful.api("GET", "/api/portal/my-events")).data, []);
+  });
+});
+
+describe("what anyone can see", () => {
+  test("published events and what is released about them, without an account", async () => {
+    const event = await open(w.admin, { registrationFee: 100, paymentUpiId: "secret@bank", paymentInstructions: "Secret way to pay", objectives: "Learn" });
+    const hidden = await open(w.admin, { isPublished: false });
+    const draft = await open(w.admin, {}, { status: "DRAFT" });
+    const add = (kind, body) => make(w.admin, `${event.ops}/content/${kind}`, body);
+    await register(asha, event);
+    await add("schedule", { title: "Opening", startAt: "2027-01-20T10:00", category: "CEREMONY", notes: "Door code 4821", isPublished: true });
+    await add("schedule", { title: "Unfinished", startAt: "2027-01-20T11:00", category: "OTHER" });
+    await add("rules", { title: "Be fair", content: "Really.", isPublished: true });
+    await add("milestones", { title: "Kick-off", milestoneType: "CTF_START", startAt: from(day), isPublished: true });
+    for (const visibility of ["PUBLIC", "REGISTERED", "CONFIRMED"]) await add("resources", { title: visibility, resourceType: "LINK", resourceUrl: "https://example.com/x", visibility, isPublished: true });
+    const told = {};
+    for (const visibility of ["PUBLIC", "EVENT", "REGISTERED", "INTERNAL"]) {
+      const { id } = await make(w.admin, "/api/ops/announcements", { eventId: event.id, title: visibility, content: "x", category: "GENERAL", priority: "NORMAL", visibility });
+      await w.admin.api("POST", `/api/ops/announcements/${id}/publish`, {});
+      told[visibility] = id;
+    }
+    // The answer is the same for everyone, so signing in can't add something private to a public page.
+    const pages = await Promise.all([api(), asha.api, w.admin.api, api("not-a-token")].map((get) => get("GET", `/api/public/events/${event.id}`, undefined, p.publicEventPageSchema)));
+    for (const page of pages) assert.deepEqual(page.data, pages[0].data);
+    const { data } = pages[0];
+    assert.deepEqual([data.schedule.map((s) => [s.title, s.notes]), data.rules.map((x) => x.title), data.milestones.map((m) => [m.title, m.state]), data.resources.map((x) => x.title), data.announcements.map((x) => x.title).sort()],
+      [[["Opening", null]], ["Be fair"], [["Kick-off", "UPCOMING"]], ["PUBLIC"], ["EVENT", "PUBLIC"]]);
+    for (const secret of ["secret@bank", "Secret way", "Door code", asha.email, "Asha", w.admin.name]) assert.ok(!JSON.stringify(data).includes(secret), secret);
+
+    const { data: list } = await api()("GET", "/api/public/events", undefined, p.publicEventsSchema);
+    const ids = list.events.map((e) => e.id);
+    assert.ok(ids.includes(event.id));
+    for (const other of [hidden, draft, w.event]) {
+      assert.ok(!ids.includes(other.id));
+      refused(await api()("GET", `/api/public/events/${other.id}`), 404, "NOT_FOUND");
+    }
+    refused(await api()("GET", "/api/public/events/nonsense"), 404, "NOT_FOUND");
+  });
+
+  test("the public key alone reads no table, view or private function", async () => {
+    const db = direct();
+    for (const name of ["profiles", "participants", "event_registrations", "events", "event_portal_settings", "payment_submissions", "announcements", "notifications", "event_schedule", "event_resources", "attendance", "goodies", "audit_logs",
+      "portal_events", "my_registrations", "registration_details", "payment_details", "announcement_details"]) assert.equal((await db.from(name).select("*").limit(1)).error?.code, "42501", name);
+    for (const name of ["portal_access", "portal_me", "deliver_announcements"]) assert.equal((await db.rpc(name)).error?.code, "42501", name);
+  });
+
+  test("the pages open without signing in", async () => {
+    const page = (path) => fetch(process.env.API_URL + path, { redirect: "manual" });
+    for (const path of ["/", `/portal/events/${paid.id}`, "/portal/login", "/portal/forgot-password", "/portal/reset-password", "/ops/login"]) assert.equal((await page(path)).status, 200, path);
+    assert.equal((await page("/portal/events")).headers.get("location"), "/");
+    for (const path of ["dashboard", "my-events", `my-events/${paid.id}`, "announcements", "profile", "notifications", `events/${paid.id}/payment`]) assert.match((await page(`/portal/${path}`)).headers.get("location"), /\/portal\/login\?next=/, path);
+    for (const path of ["dashboard", "participants", "attendance", "goodies", "reports", "settings"]) assert.match((await page(`/ops/${path}`)).headers.get("location"), /\/ops\/login$/, path);
   });
 });
 
 describe("who may go where", () => {
   const own = () => [
-    ["GET", "/api/portal/me"], ["PATCH", "/api/portal/me", { year: "1" }], ["GET", "/api/portal/dashboard"], ["GET", "/api/portal/my-events"], ["GET", "/api/portal/events"], ["GET", paid.path],
-    ["GET", `${paid.path}/registration`], ["POST", `${paid.path}/register`, details()], ["GET", `${paid.path}/payment`], ["POST", `${paid.path}/payment/receipt`, {}], ["POST", `${paid.path}/payment/resubmit`, {}],
+    ["GET", "/api/portal/me"], ["PATCH", "/api/portal/me", { phone: "+91 98765 43210" }], ["GET", "/api/portal/dashboard"], ["GET", "/api/portal/my-events"], ["GET", paid.path],
+    ["GET", `${paid.path}/registration`], ["GET", `${paid.path}/payment`], ["POST", `${paid.path}/payment/receipt`, {}], ["POST", `${paid.path}/payment/resubmit`, {}],
     ["GET", `${paid.path}/milestones`], ["GET", `${paid.path}/schedule`], ["GET", `${paid.path}/resources`], ["GET", `${paid.path}/rules`], ["GET", `/api/portal/payments/${randomUUID()}/receipt`],
     ["GET", "/api/portal/announcements"], ["GET", `/api/portal/announcements/${randomUUID()}`], ["POST", `/api/portal/announcements/${randomUUID()}/read`],
     ["GET", "/api/portal/notifications"], ["POST", "/api/portal/notifications/read"], ["PATCH", `/api/portal/notifications/${randomUUID()}/read`],
@@ -153,12 +291,6 @@ describe("who may go where", () => {
     for (const view of ["portal_events", "my_registrations", "payment_details", "announcement_details", "notifications", "event_schedule"]) assert.ok((await direct().from(view).select("*")).error, `${view} signed out`);
   });
 
-  test("signed-out visitors are sent to the portal's own sign-in page", async () => {
-    const page = (path) => fetch(process.env.API_URL + path, { redirect: "manual" });
-    for (const path of ["dashboard", "events", "my-events", "announcements", "profile", "notifications"]) assert.match((await page(`/portal/${path}`)).headers.get("location"), /\/portal\/login\?next=/);
-    for (const path of ["login", "signup", "forgot-password", "reset-password"]) assert.equal((await page(`/portal/${path}`)).status, 200, path);
-  });
-
   test("participants don't show up among the staff", async () => {
     const { data } = await w.admin.api("GET", "/api/staff");
     assert.ok(!data.some((row) => row.id === asha.id));
@@ -166,122 +298,48 @@ describe("who may go where", () => {
   });
 });
 
-describe("registering", () => {
-  test("only published events can be found", async () => {
-    const hidden = await open(w.admin, { isPublished: false });
-    const draft = await open(w.admin, {}, { status: "DRAFT" });
-    const { data } = await asha.api("GET", "/api/portal/events", undefined, p.portalEventSchema.array());
-    const ids = data.map((e) => e.id);
-    assert.ok(ids.includes(paid.id));
-    for (const event of [hidden, draft, w.event]) {
-      assert.ok(!ids.includes(event.id));
-      refused(await asha.api("GET", `/api/portal/events/${event.id}`), 404, "NOT_FOUND");
-      refused(await asha.api("POST", `/api/portal/events/${event.id}/register`, details()), 404, "NOT_FOUND");
-    }
+describe("registrations", () => {
+  test("a participant can't register themselves, here or directly", async () => {
+    const event = await open(w.admin);
+    assert.equal((await fetch(`${process.env.API_URL}${event.path}/register`, { method: "POST", headers: { Authorization: `Bearer ${asha.token}` }, body: "{}" })).status, 404);
+    assert.equal((await asha.db.rpc("register_for_event", { p_event_id: event.id, p_input: { name: "Asha Rao" } })).error?.code, "42501");
+    assert.equal((await asha.api("GET", `${event.path}/registration`)).data, null);
     refused(await asha.api("GET", "/api/portal/events/nonsense"), 404, "NOT_FOUND");
   });
 
-  test("a free event confirms at once, with a number and a pass that works at the door", async () => {
+  test("an imported registration shows its VIT number and a pass that works at the door", async () => {
     const event = await open(w.admin, {}, { status: "LIVE" });
-    const mine = await register(asha, event, { paymentStatus: "APPROVED", registrationStatus: "CONFIRMED", code: "HACK", participantId: bala.id });
-    assert.deepEqual([mine.registrationStatus, mine.paymentStatus, mine.registrationNumber], ["CONFIRMED", "NOT_REQUIRED", "TSN-001"]);
-    refused(await asha.api("POST", `${event.path}/register`, details()), 409, "DUPLICATE");
-    const { data: row } = await service.from("event_registrations").select("participants(user_id)").eq("id", mine.id).single();
-    assert.equal(row.participants.user_id, asha.id);
+    const mine = await register(asha, event, { registrationNumber: "VIT-7781" });
+    assert.deepEqual([mine.registrationStatus, mine.paymentStatus, mine.registrationNumber, mine.fullName], ["CONFIRMED", "NOT_REQUIRED", "VIT-7781", "Asha Rao"]);
+    const { data: own } = await asha.api("GET", "/api/portal/my-events", undefined, p.myEventSchema.array());
+    assert.ok(own.some((row) => row.registration.id === mine.id));
     assert.equal((await bala.api("GET", `${event.path}/registration`)).data, null);
+    assert.ok(!(await bala.api("GET", "/api/portal/my-events")).data.some((row) => row.event.id === event.id));
+    assert.deepEqual((await bala.db.from("my_registrations").select("*").eq("id", mine.id)).data, []);
 
     const scanned = await w.admin.api("POST", `/api/events/${event.id}/attendance/scan`, { qrToken: mine.qrToken });
-    assert.equal(scanned.data.outcome, "CHECKED_IN");
-    assert.equal(scanned.data.participant.name, "Asha Rao");
+    assert.deepEqual([scanned.data.outcome, scanned.data.participant.name], ["CHECKED_IN", "Asha Rao"]);
     assert.ok((await asha.api("GET", `${event.path}/registration`)).data.checkedInAt);
+    const item = await make(w.admin, `/api/events/${event.id}/goodies`, goodieInput());
+    assert.equal((await w.admin.api("POST", `/api/events/${event.id}/goodies/issue`, { participantId: mine.id, goodieId: item.id, quantity: 1 })).status, 201);
   });
 
-  test("required details are checked", async () => {
-    const event = await open(w.admin, { requireStudentNumber: true });
-    for (const over of [{ name: "" }, { phone: "" }, { college: "" }, { department: "" }, { year: "" }, {}]) refused(await asha.api("POST", `${event.path}/register`, details(over)), 422, "VALIDATION_ERROR");
-    await register(asha, event, { studentNumber: "21BCE0001" });
-  });
-
-  test("an event's own questions and team size are enforced, also for direct calls", async () => {
-    const registrationFields = [
-      { key: "handle", label: "CTF username", type: "TEXT", required: true, options: [], help: "" },
-      { key: "track", label: "Preferred track", type: "SELECT", required: true, options: ["Web", "Crypto"], help: "" },
-      { key: "consent", label: "I agree to the rules", type: "CHECKBOX", required: true, options: [], help: "" },
-      { key: "site", label: "Your site", type: "URL", required: false, options: [], help: "" },
-    ];
-    const event = await open(w.admin, { registrationFields, teamMin: 2, teamMax: 3 });
-    const answers = { handle: "asha", track: "Web", consent: "true" };
-    const good = { teamName: "Null Pointers", teamMembers: [{ name: "Bala" }], answers };
-    for (const [over, words] of [
-      [{ ...good, answers: { ...answers, handle: " " } }, /CTF username/], [{ ...good, answers: { ...answers, track: "Pwn" } }, /Preferred track/], [{ ...good, answers: { ...answers, consent: "" } }, /agree/],
-      [{ ...good, answers: { ...answers, site: "javascript:alert(1)" } }, /Your site/], [{ ...good, teamMembers: [] }, /2 to 3 people/], [{ ...good, teamName: "" }, /team name/],
-      [{ ...good, teamMembers: [1, 2, 3].map((n) => ({ name: `P${n}` })) }, /2 to 3 people/],
-    ]) refused(await asha.api("POST", `${event.path}/register`, details(over)), 422, "VALIDATION_ERROR", words);
-    assert.equal((await asha.db.rpc("register_for_event", { p_event_id: event.id, p_input: { ...details(), ...good, answers: {} } })).error.hint, "VALIDATION_ERROR");
-    const mine = await register(asha, event, { ...good, answers: { ...answers, unasked: "x" } });
-    assert.deepEqual(mine.registrationData.answers.map((a) => [a.label, a.value]), [["CTF username", "asha"], ["Preferred track", "Web"], ["I agree to the rules", "Yes"]]);
-    assert.equal(mine.registrationData.teamName, "Null Pointers");
-  });
-
-  test("closed, not yet open and full events refuse", async () => {
-    for (const [settings, words] of [
-      [{ portalStatus: "UPCOMING" }, /hasn't opened/], [{ portalStatus: "REGISTRATION_CLOSED" }, /closed/], [{ portalStatus: "LIVE" }, /closed/],
-      [{ registrationOpensAt: from(day) }, /hasn't opened/], [{ registrationClosesAt: from(-day) }, /closed/],
-    ]) refused(await asha.api("POST", `${(await open(w.admin, settings)).path}/register`, details()), 422, "VALIDATION_ERROR", words);
-  });
-
-  test("the last place goes to one person, and an unpaid registration holds it", async () => {
-    const event = await open(w.admin, { registrationFee: 10 }, { capacity: 1 });
-    const answers = await Promise.all([asha, bala].map((who) => who.api("POST", `${event.path}/register`, details())));
-    assert.deepEqual(tally(answers.map((a) => a.status)), { 201: 1, 409: 1 });
-    assert.equal((await w.admin.api("POST", `/api/events/${event.id}/participants`, participantInput())).code, "LIMIT_REACHED");
-  });
-
-  test("the same button pressed twice registers once", async () => {
+  test("a cancelled one keeps its place in the list, without a pass", async () => {
     const event = await open(w.admin);
-    const answers = await Promise.all([1, 2, 3, 4].map(() => asha.api("POST", `${event.path}/register`, details())));
-    assert.deepEqual(tally(answers.map((a) => a.status)), { 201: 1, 409: 3 });
+    const mine = await register(asha, event);
+    await w.admin.api("PATCH", `/api/events/${event.id}/participants/${mine.id}`, { registrationStatus: "CANCELLED" });
+    const { data } = await asha.api("GET", `${event.path}/registration`);
+    assert.deepEqual([data.registrationStatus, data.qrToken], ["CANCELLED", null]);
   });
 
-  test("changing the profile doesn't change what was registered, and an organiser's correction doesn't change the profile", async () => {
-    const who = await participant({ name: "Before Name" });
+  test("an organiser's correction reaches the participant", async () => {
+    const who = await participant();
     const event = await open(w.admin);
-    const mine = await register(who, event, { name: "Before Name" });
-    await who.api("PATCH", "/api/portal/me", { name: "After Name", college: "Other" });
-    const seen = async () => (await w.admin.api("GET", `/api/events/${event.id}/participants/${mine.id}`)).data;
-    assert.deepEqual([(await seen()).name, (await seen()).college], ["Before Name", "Test College"]);
-    await w.admin.api("PATCH", `/api/events/${event.id}/participants/${mine.id}`, { name: "Corrected Name" });
-    assert.equal((await seen()).name, "Corrected Name");
-    assert.equal((await who.api("GET", "/api/portal/me")).data.name, "After Name");
-  });
-
-  test("an organiser's entry is linked to an account only when name and proven email match", async () => {
-    const email = `${randomUUID()}@example.com`;
-    const event = await open(w.admin);
-    const entry = await make(w.admin, `/api/events/${event.id}/participants`, participantInput({ name: "Listed Person", email }));
-    // Somebody who can't read that mailbox: their account is made without proof of the address.
-    const thief = await person("PARTICIPANT", "Listed Person");
-    await service.auth.admin.updateUserById(thief.id, { email, email_confirm: true });
-    assert.equal((await thief.api("GET", "/api/portal/me")).data.emailConfirmed, false);
-    assert.deepEqual((await thief.api("GET", "/api/portal/my-events")).data, []);
-    await service.auth.admin.deleteUser(thief.id);
-
-    const other = await participant({ name: "Listed Person" });
-    await other.api("GET", "/api/portal/me");
-    assert.deepEqual((await other.api("GET", "/api/portal/my-events")).data, []);
-
-    const owner = await participant({ name: "listed  person", email });
-    await owner.api("GET", "/api/portal/me");
-    const { data } = await owner.api("GET", "/api/portal/my-events", undefined, p.myEventSchema.array());
-    assert.deepEqual(data.map((row) => row.registration.id), [entry.id]);
-    assert.equal((await w.admin.api("GET", `/api/events/${event.id}/participants/${entry.id}`)).data.name, "Listed Person");
-  });
-
-  test("an import leaves out people who registered themselves", async () => {
-    const event = await open(w.admin);
-    await register(asha, event);
-    const { data } = await w.admin.api("POST", `/api/events/${event.id}/participants/import`, { participants: [participantInput({ name: "Asha Rao", email: asha.email }), participantInput()] });
-    assert.deepEqual([data.imported, data.failed], [1, 1]);
+    const mine = await register(who, event);
+    await w.admin.api("PATCH", `/api/events/${event.id}/participants/${mine.id}`, { name: "Corrected Name", college: "Right College" });
+    const { data } = await who.api("GET", "/api/portal/me");
+    assert.deepEqual([data.name, data.college], ["Corrected Name", "Right College"]);
+    assert.equal((await who.api("GET", `${event.path}/registration`)).data.fullName, "Corrected Name");
   });
 });
 
@@ -294,13 +352,12 @@ describe("paying", () => {
 
   test("from upload to rejection, a new receipt and approval, with the history kept", async () => {
     const { event, mine } = await fresh();
-    assert.deepEqual([mine.registrationStatus, mine.paymentStatus, mine.amountDue, mine.qrToken], ["PENDING", "PENDING", 100, null]);
+    assert.deepEqual([mine.registrationStatus, mine.paymentStatus, mine.amountDue, mine.qrToken], ["CONFIRMED", "PENDING", 100, null]);
     const { data: listed } = await w.admin.api("GET", `/api/ops/payments?eventId=${event.id}`, undefined, p.opsPaymentsSchema);
     assert.deepEqual([listed.awaiting.length, listed.payments.length], [1, 0]);
 
-    // Not confirmed, so not let in and not given anything.
-    refused(await w.admin.api("POST", `/api/events/${event.id}/attendance/check-in`, { registrationId: mine.id }), 422, "VALIDATION_ERROR", /isn't confirmed/);
-    refused(await w.admin.api("PATCH", `/api/events/${event.id}/participants/${mine.id}`, { registrationStatus: "CONFIRMED" }), 422, "VALIDATION_ERROR", /Payments/);
+    // Nor does the table behind the view give the pass away.
+    assert.deepEqual((await asha.db.from("event_registrations").select("qr_token")).data, []);
 
     const first = await pay(asha, event, files.png, { name: "../../my receipt.png", reference: "UPI-1" });
     assert.equal(first.status, 201, JSON.stringify(first.json));
@@ -329,9 +386,9 @@ describe("paying", () => {
     assert.equal((await w.admin.api("POST", `/api/events/${event.id}/attendance/scan`, { qrToken: done.qrToken })).data.outcome, "CHECKED_IN");
 
     const { data: log } = await w.admin.api("GET", `/api/audit-logs?eventId=${event.id}`);
-    for (const action of ["PORTAL_REGISTERED", "PAYMENT_SUBMITTED", "PAYMENT_REJECTED", "PAYMENT_APPROVED"]) assert.ok(log.some((row) => row.action === action), action);
+    for (const action of ["PAYMENT_SUBMITTED", "PAYMENT_REJECTED", "PAYMENT_APPROVED"]) assert.ok(log.some((row) => row.action === action), action);
     const titles = (await noticesOf(asha)).notifications.filter((n) => n.eventId === event.id).map((n) => n.title).reverse();
-    assert.deepEqual(titles, ["Registration submitted", "Receipt received", "Payment not approved", "Receipt received", "Payment approved", "Registration confirmed"]);
+    assert.deepEqual(titles, ["Event added", "Receipt received", "Payment not approved", "Receipt received", "Payment approved", "Registration confirmed"]);
   });
 
   test("the file itself is checked, not its name", async () => {
@@ -418,15 +475,32 @@ describe("paying", () => {
     assert.equal((await w.admin.api("PATCH", `/api/events/${event.id}/participants/${mine.id}`, { registrationStatus: "CANCELLED" })).status, 200);
     refused(await pay(asha, event), 422, "VALIDATION_ERROR", /cancelled/);
     await w.admin.api("PATCH", `/api/events/${event.id}/participants/${mine.id}`, { registrationStatus: "CONFIRMED" });
-    assert.equal((await asha.api("GET", `${event.path}/registration`)).data.registrationStatus, "PENDING", "brought back, still to be paid");
+    const back = (await asha.api("GET", `${event.path}/registration`)).data;
+    assert.deepEqual([back.registrationStatus, back.paymentStatus, back.qrToken], ["CONFIRMED", "PENDING", null], "brought back, still to be paid");
     const told = (await asha.api("GET", "/api/portal/notifications")).data.notifications.filter((n) => n.eventId === event.id && n.type === "REGISTRATION").map((n) => n.title);
     assert.deepEqual(told.slice(0, 2), ["Registration restored", "Registration cancelled"]);
   });
 
-  test("raising the fee later doesn't change what someone owes", async () => {
-    const { event } = await fresh();
-    await w.admin.api("PATCH", `${event.ops}/portal`, { registrationFee: 900 });
+  test("the fee can be set after the import, and whoever has sent a receipt keeps their amount", async () => {
+    const event = await open(w.admin);
+    await register(asha, event);
+    const fee = (registrationFee) => w.admin.api("PATCH", `${event.ops}/portal`, { registrationFee });
+    const seen = async (who) => { const { data } = await who.api("GET", `${event.path}/registration`); return [data.paymentStatus, data.amountDue, Boolean(data.qrToken)]; };
+    assert.deepEqual(await seen(asha), ["NOT_REQUIRED", 0, true]);
+    await fee(100);
+    assert.deepEqual(await seen(asha), ["PENDING", 100, false]);
     assert.equal((await pay(asha, event)).data.submissions[0].amount, 100);
+    await register(bala, event);
+    await fee(900);
+    assert.deepEqual([await seen(asha), await seen(bala)], [["PENDING", 100, false], ["PENDING", 900, false]]);
+    await fee(0);
+    assert.deepEqual([await seen(asha), await seen(bala)], [["PENDING", 100, false], ["NOT_REQUIRED", 0, true]]);
+  });
+
+  test("organisers' desk doesn't change: someone who hasn't paid here can still be checked in by name", async () => {
+    const { event, mine } = await fresh();
+    assert.equal((await w.admin.api("GET", `/api/events/${event.id}/participants`)).data.length, 1);
+    assert.equal((await w.admin.api("POST", `/api/events/${event.id}/attendance/check-in`, { registrationId: mine.id })).data.outcome, "CHECKED_IN");
   });
 });
 
@@ -537,7 +611,7 @@ describe("event information", () => {
     refused(await w.admin.api("POST", `${event.ops}/content/milestones`, { title: "Bad", milestoneType: "OTHER", startAt: from(day), endAt: from(0) }), 422, "VALIDATION_ERROR");
   });
 
-  test("the schedule is for people registered for that event", async () => {
+  test("the schedule with its notes is for people registered for that event", async () => {
     const [event, other] = [await open(w.admin), await open(w.admin)];
     await register(asha, event);
     const entry = await add(event, "schedule", { title: "Briefing", startAt: "2027-01-20T10:00", venue: "Hall 1", category: "BRIEFING", isPublished: true });
@@ -546,6 +620,7 @@ describe("event information", () => {
     const otherEntry = await add(other, "schedule", { title: "Theirs", startAt: "2027-01-20T10:00", category: "OTHER", isPublished: true });
     assert.deepEqual((await asha.api("GET", `${event.path}/schedule`, undefined, p.scheduleEntrySchema.array())).data.map((s) => s.title), ["Briefing"]);
     refused(await bala.api("GET", `${event.path}/schedule`), 404, "NOT_FOUND");
+    assert.deepEqual((await bala.db.from("event_schedule").select("id").eq("id", entry.id)).data, []);
     refused(await asha.api("GET", `${other.path}/schedule`), 404, "NOT_FOUND");
     assert.deepEqual((await asha.db.from("event_schedule").select("id").eq("id", otherEntry.id)).data, []);
 
@@ -602,6 +677,23 @@ describe("event information", () => {
     assert.equal((await asha.api("PATCH", `/api/portal/notifications/${notifications[0].id}/read`)).status, 200);
     await asha.api("POST", "/api/portal/notifications/read");
     assert.equal((await noticesOf(asha)).unread, 0);
+  });
+
+  test("CTF news has its own kind, and reminders come once", async () => {
+    const who = await participant();
+    // Three hours from now in India, whatever day that is.
+    const soon = new Date(Date.now() + 3 * 3_600_000 + 5.5 * 3_600_000).toISOString();
+    const early = new Date(Date.now() + 2 * day).toISOString().slice(0, 10);
+    const event = await open(w.admin, { registrationFee: 5, paymentDeadline: from(day) }, { date: soon.slice(0, 10), startTime: soon.slice(11, 16) < "23:58" ? soon.slice(11, 16) : "23:58", endTime: "23:59" });
+    const later = await open(w.admin, {}, { date: early });
+    await register(who, event);
+    await register(who, later);
+    const news = await make(w.admin, "/api/ops/announcements", { eventId: event.id, title: "Hint", content: "Look closer.", category: "CHALLENGE_UPDATE", priority: "NORMAL", visibility: "REGISTERED" });
+    await w.admin.api("POST", `/api/ops/announcements/${news.id}/publish`, {});
+    await Promise.all([noticesOf(who), noticesOf(who), noticesOf(who)]);
+    const all = (await noticesOf(who)).notifications;
+    assert.deepEqual(all.filter((n) => n.type === "CTF_UPDATE").map((n) => n.title), ["Hint"]);
+    assert.deepEqual(all.filter((n) => n.type === "REMINDER").map((n) => [n.title, n.eventId]).sort(), [["Payment receipt needed", event.id], ["Starting soon", event.id]]);
   });
 
   test("the dashboard brings it together", async () => {
