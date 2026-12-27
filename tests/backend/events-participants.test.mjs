@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { before, describe, test } from "node:test";
 import { z } from "zod";
 import * as s from "../../src/types/schemas.ts";
-import { eventInput, make, participantInput, service, world } from "./helpers.mjs";
+import { eventInput, make, participantInput, passOf, service, world } from "./helpers.mjs";
 
 let w;
 before(async () => { w = await world(); });
@@ -36,14 +36,14 @@ describe("events", () => {
 });
 
 describe("participants", () => {
-  test("registering gives a code and an unguessable pass", async () => {
+  test("registering gives a code, and organisers are not given the pass", async () => {
     const input = participantInput({ department: "CSE", year: "2" });
     const { status, data } = await w.admin.api("POST", `${w.base}/participants`, input, s.participantSchema);
     assert.equal(status, 201);
     for (const [key, value] of Object.entries(input)) assert.equal(data[key], value);
     assert.match(data.code, /^TSN-\d{3}$/);
-    assert.match(data.qrToken, /^[0-9a-f]{64}$/);
-    assert.equal(data.attendance, null);
+    assert.ok(!/qr_?token/i.test(JSON.stringify(data)));
+    assert.deepEqual([data.attendance, data.checkIns], [null, []]);
   });
 
   test("the same registration number or person is refused, without regard to case", async () => {
@@ -58,9 +58,8 @@ describe("participants", () => {
     }
     // Team mates may share one email address.
     await make(w.admin, `${w.base}/participants`, participantInput({ email: input.email }));
-    // The same person in another event is one participant with two registrations and two passes.
+    // The same person in another event is one participant with two registrations.
     const elsewhere = await make(w.admin, `${w.otherBase}/participants`, { ...input, college: "Moved College" });
-    assert.notEqual(elsewhere.qrToken, first.qrToken);
     const rows = await service.from("event_registrations").select("participant_id").in("id", [first.id, elsewhere.id]);
     assert.equal(new Set(rows.data.map((row) => row.participant_id)).size, 1);
   });
@@ -87,7 +86,7 @@ describe("participants", () => {
     assert.equal((await edit(a.id, { name: b.name, email: b.email })).code, "DUPLICATE");
     assert.equal((await edit(a.id, { registrationStatus: "CANCELLED" })).data.registrationStatus, "CANCELLED");
     assert.ok(!(await w.admin.api("GET", `${w.base}/participants`)).data.some((p) => p.id === a.id));
-    assert.equal((await w.staff.api("POST", `${w.base}/attendance/scan`, { token: a.qrToken })).code, "VALIDATION_ERROR");
+    assert.equal((await w.staff.api("POST", `${w.base}/attendance/scan`, { token: passOf(a.id) })).code, "VALIDATION_ERROR");
   });
 
   test("correcting someone's details can join them to who they are in another event", async () => {

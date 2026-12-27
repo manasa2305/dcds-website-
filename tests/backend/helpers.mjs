@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
@@ -38,6 +39,10 @@ export async function linkFor(email) {
   }
   throw new Error(`No email came for ${email}`);
 }
+
+/** What the pass of a registration holds now, or did some 20 second windows ago. Only the database can work it out, so this asks it as its owner. */
+export const passOf = (registrationId, ago = 0) => execFileSync("docker", ["exec", "-e", `PGPASSWORD=${process.env.DB_PASSWORD}`, process.env.DB_CONTAINER, "psql", "-h", "127.0.0.1", "-U", "supabase_admin", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-qAtc",
+  `select private.pass_code('${registrationId}', floor(extract(epoch from clock_timestamp()) / 20)::bigint - ${ago})`], { encoding: "utf8" }).trim();
 
 let desk;
 /** Someone organisers imported, with an account from them. `temporary` leaves them with the password they were sent. */
