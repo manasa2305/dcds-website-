@@ -1,6 +1,6 @@
 # Participant portal security
 
-**Strangers can now make accounts**, so every rule is enforced where a stranger can't get around it: in the database. The API checks again, and the pages only hide what isn't useful.
+**Anyone can open the public pages, and participants are people we don't know**, so every rule is enforced where it can't be got around: in the database. The API checks again, and the pages only hide what isn't useful.
 
 ## Layers
 
@@ -17,8 +17,8 @@ The public key and address of Supabase are in every browser, so people can skip 
 | --- | --- | --- | --- |
 | Own profile, registrations, receipts, notifications | Read, and change through the forms | | |
 | Other participants | No | At their events | Yes |
-| Published events, rules, timeline | Read | At their events | Write |
-| Schedule | When registered | At their events | Write |
+| Published events, rules, timeline, schedule | Anyone reads | At their events | Write |
+| Notes on the schedule | When registered | At their events | Write |
 | Payments and receipts | Own | **No** | Decide |
 | Internal announcements | **No** | At their events | Write |
 | Attendance, inventory | Only whether they themselves checked in | At their events | Yes |
@@ -26,20 +26,24 @@ The public key and address of Supabase are in every browser, so people can skip 
 
 ## Decisions
 
-- **Signing up can only give a participant.** The database ignores any role in the sign-up data. Only an admin, or `npm run user:create` with the service-role key, makes staff.
+- **Nobody can sign up.** It is off in Supabase, and the site has no form or endpoint for it. If someone turned it on, a new account would still open nothing, because no participant is linked to it.
+- **A new account is a participant, whatever its details say.** Only an admin, or `npm run user:create` with the service-role key, makes staff.
+- **A temporary password opens nothing but the page that replaces it.** The database enforces it, for the API and for direct requests, and only a changed password lifts it.
 - **The server decides whose data it is.** Portal endpoints take an event, never a participant or registration, and find the caller's own.
-- **Same name and email isn't enough to get someone's pass.** An organiser's entry is linked to an account only after its owner opened the link sent to that address. That is why *Confirm email* must be on.
+- **Only the service role links an account to a participant**, by ID, and only when the emails match. An old account from when people could sign up is linked only if its owner had proven the email.
+- **Visitors get answers from two functions**, `public_events` and `public_event_content`, and can read no table or view. Those give published things only, and never people, UPI details, the notes on a schedule, or resources and announcements for registered people. The answer is the same for everyone, signed in or not.
+- **The code of a ticket leaves the database only when it can be used**: confirmed, and paid or free. Participants can't read it from the table behind either.
 - **No one can act as a participant.** Admins have no view of the portal, on purpose.
 - **What people type is shown as text.** Web addresses must be `https://`, and become links that tell the other site nothing about this one.
 - **After signing in, people are sent only to pages under `/portal/`**, so a crafted link can't lead them elsewhere.
-- **Asking to reset a password says the same thing** whether or not the address has an account. Signing up does say when an address is taken, because people need to know.
+- **Asking to reset a password says the same thing** whether or not the address has an account.
 - **Changing a password** asks for the current one. After a reset, every session ends.
 
 ## The service-role key
 
-It ignores all of the above, so the server uses it for two things: managing accounts, after checking for an admin, and storing a receipt, after checking the caller and the file. It never reaches the browser.
+It ignores all of the above. The accounts script uses it on an organiser's computer, and the server for two things: managing accounts, after checking for an admin, and storing a receipt, after checking the caller and the file. It never reaches the browser.
 
 ## Left to you
 
-- Raising Supabase's limits lets more people sign up, and more junk accounts too. Turn on its CAPTCHA protection if that happens; the sign-up form would then need the widget.
+- Sending the logins. The CSV holds passwords, so send each person only their own, and delete it afterwards.
 - How long to keep receipts. They hold personal data, and nothing deletes them automatically.

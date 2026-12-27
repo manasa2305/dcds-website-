@@ -11,7 +11,7 @@ PostgreSQL on Supabase. The migrations in `supabase/migrations` are the source o
 | `…0500_attendance` | Check-in functions |
 | `…0600_goodies` | Inventory and distribution functions |
 | `…0700_statistics` | Dashboard figures, and who may call which function |
-| `20261227…` (four files) | The participant portal. See [PARTICIPANT_PORTAL_IMPLEMENTATION.md](PARTICIPANT_PORTAL_IMPLEMENTATION.md#database-changes) |
+| `20261227…` (four files), `20261228…` | The participant portal. See [PARTICIPANT_PORTAL_IMPLEMENTATION.md](PARTICIPANT_PORTAL_IMPLEMENTATION.md#database-changes) |
 
 ## Tables
 

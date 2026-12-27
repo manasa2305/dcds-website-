@@ -1,7 +1,8 @@
 # Participant portal
 
-Participants sign up, find events, register, send a payment receipt, get their QR pass and follow the event, at `/portal`.
-It is part of the same site, database and sign-in as EventOps. **A registration made in the portal is an ordinary row in
+Anyone can browse the published events at `/`. People registered on VIT's official site are imported by organisers, get a login from them,
+and then see their own events, tickets, payments and news at `/portal`. **Nobody can sign up or register here.**
+It is part of the same site, database and sign-in as EventOps. **A participant's registration is an ordinary row in
 `event_registrations`**, so check-in, goodies, reports and exports work with it unchanged.
 
 | More | |
@@ -15,13 +16,14 @@ It is part of the same site, database and sign-in as EventOps. **A registration 
 
 ### Database
 
-The four new migrations add to the seven existing ones. None of those was edited, so this works on a database already in use:
+The migrations add to the ones before them, and none that was applied has been edited, so this works on a database already in use:
 
 ```bash
 npx supabase db push --remote
 ```
 
-Or paste the four `20261227…` files into the SQL editor, in order. They also make the private `payment-receipts` bucket.
+Or paste the files that are missing into the SQL editor, in order. They also make the private `payment-receipts` bucket.
+Apply `20261228000100_portal_access` **before** deploying the code that came with it.
 
 > **After this, a new account is a participant unless an admin says otherwise.** Accounts that exist keep their role.
 
@@ -31,13 +33,13 @@ In the hosted project, under **Authentication**:
 
 | Setting | Value | Otherwise |
 | --- | --- | --- |
-| Allow new users to sign up | On | Nobody can sign up |
-| Confirm email | **On** | Someone could sign up with another person's address. Records entered by organisers are then never linked to an account |
+| Allow new users to sign up | **Off** | Strangers can make accounts. Those open nothing, but they don't belong there |
+| Email provider | On | Nobody can log in |
 | Minimum password length | 8 | The form asks for 8 in any case |
 | Site URL | The site's address | Links in emails open the wrong site |
-| Redirect URLs | `https://your-site/**`, and `http://localhost:3000/**` for development | Confirmation and reset links are refused |
-| Custom SMTP | A mail service of your own | Supabase's own mailer sends only a few emails an hour, and is for trying things out |
-| Rate limits, emails and sign-ups | Raise them before opening registration | Sign-ups go through this site's server, so Supabase counts them all as coming from one place |
+| Redirect URLs | `https://your-site/**`, and `http://localhost:3000/**` for development | Password links are refused |
+| Custom SMTP | A mail service of your own | Supabase's own mailer sends only a few emails an hour, so *Forgot your password?* may not reach people. Nothing else is emailed |
+| Rate limits, sign-ins | Raise them if many people log in from one network at once | They are told to wait a few minutes |
 
 ### Environment variables
 
@@ -47,17 +49,37 @@ Nothing new. `SUPABASE_SERVICE_ROLE_KEY` is now needed for receipts as well as f
 ### Open an event to participants
 
 1. **Events → the event → Participant portal.**
-2. In *Settings*, fill in registration, payment, questions and the description, and save each part.
+2. In *Settings*, fill in the dates, payment and the description, and save each part.
 3. Add the timeline, schedule, rules and resources. Each entry is a draft until you publish it.
-4. Tick **Show this event in the participant portal** and set the status to **Registration open**.
+4. Tick **Show this event in the participant portal** and set the status. The event is now public.
+5. Import the participants from VIT's list (**Participants → Import**), then give them their logins.
+
+### Give participants their logins
+
+On your own computer, with `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`:
+
+```bash
+npm run participants:accounts -- --event "Event name" --dry-run
+```
+```bash
+npm run participants:accounts -- --event "Event name"
+```
+
+It makes one account for each imported person without one and writes a CSV with their temporary passwords to `credentials/`, which Git ignores.
+**It sends nothing.** Email each person only their own row, then delete the file. At first login they have to choose their own password.
+
+- Run it again after every import. Whoever has an account keeps it, and new events appear in it by themselves. `--all` does every event.
+- It leaves out, and lists, people without an email and different people who share one. A login shows one person's records, so each needs an address of their own.
+- `--reset someone@example.com` gives one person a new temporary password.
+- An account belongs to a *person*, which is a name and an email. Import the same spelling each time, or the second is a new person whom the script lists.
 
 ## What was there, and what was reused
 
 | Existing | How the portal uses it |
 | --- | --- |
 | Supabase Auth, `profiles` | Same accounts, with a third role, `PARTICIPANT` |
-| `participants`, `event_registrations`, codes, QR tokens | Same tables. Portal registrations get the next `CODE-001` number |
-| Attendance, goodies, reports, import | Unchanged. An unpaid registration can't check in or receive items |
+| `participants`, `event_registrations`, codes, QR tokens | Same tables, the same pass and the same scanner |
+| Attendance, goodies, reports, import | Unchanged. The import also takes an optional *team* column |
 | `audit_logs` | Every portal action by an organiser or participant that changes a record |
 | Response envelope, error codes, validation helpers | Same |
 | Buttons, forms, tables, dialogs, fonts, tokens | Same. The portal has its own layout and navigation |
@@ -70,6 +92,7 @@ Nothing new. `SUPABASE_SERVICE_ROLE_KEY` is now needed for receipts as well as f
 | `…0200_portal_tables` | New tables and columns, the storage bucket |
 | `…0300_portal_security` | Row level security and views |
 | `…0400_portal_functions` | Every change participants and organisers can make |
+| `20261228000100_portal_access` | What anyone can see, accounts from organisers only, first-login password, fees for imported people, team mates, reminders |
 
 **New tables:** `event_portal_settings`, `payment_submissions`, `announcements`, `announcement_reads`, `event_milestones`, `event_schedule`, `event_resources`, `event_rules`, `notifications`.
 
@@ -80,23 +103,22 @@ Nothing new. `SUPABASE_SERVICE_ROLE_KEY` is now needed for receipts as well as f
 | `participants` | `user_id`, `student_number`, `from_account` |
 | `event_registrations` | `payment_status`, `amount_due`, `registration_source`, `registration_data`, `submitted_at`, `approved_at`. `registration_status` can also be `PENDING` |
 | `event_staff` | `can_announce` |
+| `profiles` | `must_change_password` |
 
 ## Registration
 
 ```mermaid
 stateDiagram-v2
-  [*] --> CONFIRMED: registers, free event
-  [*] --> PENDING: registers, event with a fee
-  PENDING --> CONFIRMED: an admin approves the receipt
-  PENDING --> CANCELLED: an admin cancels
+  [*] --> CONFIRMED: imported or added by an organiser
+  CANCELLED --> CONFIRMED: an admin restores
   CONFIRMED --> CANCELLED: an admin cancels
 ```
 
-- **`PENDING` holds a place** but has no pass. Otherwise people who paid could find the event full. *Payments → Waiting for a receipt* lists who is holding one without paying, and can cancel them.
-- **What someone entered is kept with the registration** (`registration_data`). Editing a profile later doesn't change it.
-- **An event's own questions are data, not columns.** An admin adds them for each event, and the database checks the answers.
-- **One person registers a team.** The others are names on that registration, so a team has one pass. If every member should check in alone, set the team size to 1 and ask for the team name as a question.
-- **Someone an organiser already entered** gets that registration in their account when both name and email are the same and they have confirmed the email.
+- **Payment is apart from registration.** Someone imported into an event with a fee is confirmed, but their ticket has no QR code until an admin approves a receipt. See [PAYMENT_WORKFLOW.md](PAYMENT_WORKFLOW.md).
+- **Name, email and registration number come from VIT's list.** Participants change only their phone number. Organisers correct the rest under *Participants*.
+- **Registering in the portal is closed.** Registrations made while it was open stay as they are, including `PENDING` ones, their answers and their teams.
+- **People with the same team name in one event are a team.** Each has a ticket, and sees the names of the others and nothing more.
+- **An account is linked by participant ID, by the script alone.** Knowing someone's name and email gets nobody their registration.
 
 ## Progress
 
@@ -108,13 +130,14 @@ ones, and nothing is shown when there are none. **There is no scoreboard**, beca
 
 | Portal | |
 | --- | --- |
-| `/` | Front page: the sign-in form with a Participant, Organiser and Admin choice. Anyone still signed in goes to their dashboard |
-| `/portal/login`, `signup`, `forgot-password`, `reset-password` | Open to everyone |
-| `/portal/login` and `/ops/login` | The same sign-in page, with a Participant, Organiser and Admin choice. The choice grants nothing: the account's role decides where someone lands |
-| `/portal/dashboard` | Counts, what needs doing, my events, announcements, dates coming up |
-| `/portal/events`, `/portal/events/[eventId]` | Finding events, and one event |
-| `/portal/events/[eventId]/register`, `…/payment` | Registering, and sending a receipt |
-| `/portal/my-events`, `/portal/my-events/[eventId]` | My registrations; one with its pass, progress, schedule, rules |
+| `/` | Published events by date, upcoming or past, and public announcements. No account needed |
+| `/portal/events/[eventId]` | One event: description, schedule, timeline, rules, public resources and announcements. No account needed |
+| `/portal/login` | For participants, with what the organisers sent. It asks for no role: the server reads it from the account |
+| `/portal/forgot-password`, `reset-password` | Open to everyone |
+| `/ops/login` | For admins and the organising committee |
+| `/portal/dashboard` | Next event and its ticket, what needs doing, counts, notifications, announcements, dates coming up |
+| `/portal/events/[eventId]/payment` | How to pay, and sending a receipt |
+| `/portal/my-events`, `/portal/my-events/[eventId]` | My registrations; and the hub of one: ticket, announcements, CTF, schedule, timeline, rules, resources, team, payment |
 | `/portal/schedule/[eventId]`, `/portal/resources/[eventId]` | |
 | `/portal/announcements`, `/portal/announcements/[announcementId]` | |
 | `/portal/notifications`, `/portal/profile` | |
@@ -133,12 +156,12 @@ ones, and nothing is shown when there are none. **There is no scoreboard**, beca
 
 ## Limits
 
-- **Nothing is emailed except confirmation and password links.** News appears in the portal.
+- **Nothing is emailed except password links.** Organisers send the logins, and news appears in the portal.
 - **Pages ask for news every 30 to 60 seconds.** Nothing is pushed.
 - **Money isn't checked automatically.** A person compares the receipt with the bank account.
 - **Receipts can be up to 4 MB**, because some hosts, Vercel among them, refuse larger requests.
 - **Participants can't cancel or change a registration.** They ask an organiser.
-- **Admins can't view the portal as a participant.** That would need a way to act as someone else. To try it, sign up with another email.
+- **Admins can't view the portal as a participant.** That would need a way to act as someone else. To try it, import yourself with another email and run the script.
 - **Banners and resources are links.** The portal stores no files but receipts.
 - **Not tested against a hosted Supabase project**, only against its real servers running locally.
 
