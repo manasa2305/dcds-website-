@@ -1,7 +1,10 @@
 import Papa from "papaparse";
 import { formatDateTime } from "@/lib/utils/format";
 import type { AttendanceRecord, Distribution, Goodie, Participant, Report } from "@/types";
+import type { AccountResult } from "@/types/portal";
 import { TEMPLATE_HEADERS } from "./participants";
+
+export type Login = Pick<AccountResult, "name" | "email" | "registrationNumber" | "message" | "temporaryPassword">;
 
 /**
  * Downloads. A working baseline that PERSON 3 OWNS from here: change columns and
@@ -19,6 +22,13 @@ function download(name: string, rows: Record<string, string | number>[], columns
 
 const fileName = (event: string, what: string) => `${event.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event"}-${what}`;
 const when = (at: string | null | undefined) => (at ? formatDateTime(at) : "");
+
+/** For mail merge: one line for each person, with everything their email has to say. */
+export const downloadLogins = (logins: Login[]) =>
+  download(`participant-logins-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}`,
+    logins.map((l) => ({ name: l.name, email: l.email, registration_number: l.registrationNumber, temporary_password: l.temporaryPassword ?? "", login_page: `${location.origin}/portal/login`, note: l.temporaryPassword ? "" : l.message })),
+    ["name", "email", "registration_number", "temporary_password", "login_page", "note"]);
+export const downloadAccountTemplate = () => download("participant-accounts-template", [], ["Participant Name", "Email Address", "VIT Registration ID"]);
 
 export const downloadTemplate = () => download("participants-template", [], [...TEMPLATE_HEADERS]);
 
