@@ -17,6 +17,7 @@ import { useToast } from "../ops/ui/Toast";
 import { Facts } from "./parts";
 import { PaymentBadge } from "./labels";
 import { PaymentFacts } from "./Events";
+import { OpenFile } from "./OpenFile";
 
 export const submissionLabels: Record<Submission["status"], readonly ["soft" | "outline" | "solid" | "strong", string]> = {
   PENDING: ["outline", "Being checked"], APPROVED: ["solid", "Approved"], REJECTED: ["strong", "Rejected"], SUPERSEDED: ["soft", "Replaced"],
@@ -84,29 +85,7 @@ function UploadForm({ event, payment, onDone }: { event: PortalEvent; payment: P
   );
 }
 
-/** The tab is opened by the click itself, because browsers block one that opens a moment later. */
-export function ReceiptButton({ paymentId }: { paymentId: string }) {
-  const [problem, setProblem] = useState<string>();
-  return (
-    <>
-      <button type="button" className="link text-sm font-medium" onClick={async () => {
-        setProblem(undefined);
-        const tab = window.open("", "_blank");
-        try {
-          const { url } = await portalApi.receipt(paymentId);
-          if (tab) {
-            tab.opener = null;
-            tab.location.href = url;
-          }
-        } catch (error) {
-          tab?.close();
-          setProblem(messageOf(error));
-        }
-      }}>View file</button>
-      {problem && <span role="alert" className="block text-sm">{problem}</span>}
-    </>
-  );
-}
+export const ReceiptButton = ({ paymentId }: { paymentId: string }) => <OpenFile ask={() => portalApi.receipt(paymentId)}>View file</OpenFile>;
 
 function State({ payment }: { payment: Payment }) {
   const { registration, submissions: [latest] } = payment;

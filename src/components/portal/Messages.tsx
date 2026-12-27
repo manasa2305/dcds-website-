@@ -68,7 +68,7 @@ export function AnnouncementScreen({ id }: { id: string }) {
 }
 
 const kinds: Record<Notification["type"], string> = {
-  ANNOUNCEMENT: "Announcement", CTF_UPDATE: "CTF update", SCHEDULE: "Schedule", PAYMENT: "Payment", REGISTRATION: "Registration", EVENT_STATUS: "Event", REMINDER: "Reminder",
+  ANNOUNCEMENT: "Announcement", CTF_UPDATE: "CTF update", SCHEDULE: "Schedule", PAYMENT: "Payment", REGISTRATION: "Registration", EVENT_STATUS: "Event", REMINDER: "Reminder", SUPPORT: "Support",
 };
 
 export function NotificationRow({ n, onRead }: { n: Notification; onRead: () => void }) {
