@@ -31,6 +31,7 @@ The public key and address of Supabase are in every browser, so people can skip 
 - **A temporary password opens nothing but the page that replaces it.** The database enforces it, for the API and for direct requests, and only a changed password lifts it.
 - **The server decides whose data it is.** Portal endpoints take an event, never a participant or registration, and find the caller's own.
 - **Only the service role links an account to a participant**, by ID, and only when the emails match. An old account from when people could sign up is linked only if its owner had proven the email.
+- **Temporary passwords are in one reply and no table.** Only an admin can ask for them, the reply is never cached, and Supabase Auth keeps a hash. The activity log says which participant got an account, but not which admin made it.
 - **Visitors get answers from two functions**, `public_events` and `public_event_content`, and can read no table or view. Those give published things only, and never people, UPI details, the notes on a schedule, or resources and announcements for registered people. The answer is the same for everyone, signed in or not.
 - **The code of a ticket leaves the database only when it can be used**: confirmed, and paid or free. Participants can't read it from the table behind either.
 - **No one can act as a participant.** Admins have no view of the portal, on purpose.

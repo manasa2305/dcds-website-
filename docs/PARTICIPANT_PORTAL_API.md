@@ -43,6 +43,9 @@ A registration's `qrToken` is `null` until it is confirmed and `paymentStatus` i
 
 | | `/api/ops` | Who | |
 | --- | --- | --- | --- |
+| `GET` | `/accounts` | Admin | Everyone registered, with `status`: `NONE`, `TEMPORARY` (hasn't logged in) or `ACTIVE` |
+| `POST` | `/accounts` | Admin | `{ rows: [{ name, email, registrationNumber }], check?, renew? }`. One result for each row, in order: `READY`, `CREATED`, `RENEWED`, `LINKED`, `DUPLICATE` or `FAILED`, with a message, and `temporaryPassword` when one was made. `check` changes nothing and takes 5,000 rows; otherwise 25 at a time |
+| `POST` | `/accounts/[participantId]/password` | Admin | A new temporary password. Ends their sessions |
 | `GET` | `/payments?eventId=&status=` | Admin | Receipts, who hasn't sent one, totals, figures for each event |
 | `GET` | `/payments/[paymentId]` | Admin | One, with its history and a link to the file for 60 seconds |
 | `POST` | `/payments/[paymentId]/approve` | Admin | |
