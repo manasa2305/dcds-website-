@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { before, describe, test } from "node:test";
 import * as s from "../../src/types/schemas.ts";
-import { api, assign, direct, eventInput, goodieInput, linkFor, make, participantInput, person, service, world } from "./helpers.mjs";
+import { api, assign, direct, eventInput, goodieInput, make, participantInput, person, service, world } from "./helpers.mjs";
 
 let w, mine, theirs, gift, otherGift;
 before(async () => {
@@ -158,10 +158,10 @@ describe("going to Supabase directly with the public key", () => {
     assert.equal((await w.staff.api("GET", "/api/session")).data.role, "STAFF");
   });
 
-  test("signing up with an admin role in the details makes a participant, who gets into nothing here", async () => {
+  test("a new account is a participant, whatever its details say, and gets into nothing here", async () => {
     const input = { email: `${randomUUID()}@example.com`, password: randomUUID() };
-    assert.ifError((await direct().auth.signUp({ ...input, options: { data: { role: "ADMIN", full_name: "Stranger" } } })).error);
-    await fetch(await linkFor(input.email), { redirect: "manual" });
+    assert.equal((await direct().auth.signUp({ ...input, options: { data: { role: "ADMIN" } } })).error?.code, "signup_disabled");
+    assert.ifError((await service.auth.admin.createUser({ ...input, email_confirm: true, user_metadata: { role: "ADMIN", full_name: "Stranger" } })).error);
     const { data, error } = await direct().auth.signInWithPassword(input);
     assert.ifError(error);
     const stranger = api(data.session.access_token);
