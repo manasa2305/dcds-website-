@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<title>Set up your DSCS account</title>
+<!--[if mso]><style>* { font-family: Arial, sans-serif !important; }</style><![endif]-->
+<style>
+  body { margin: 0; padding: 0; width: 100%; background: #f1f1f1; -webkit-text-size-adjust: 100%; }
+  @media (max-width: 480px) {
+    .side { padding-left: 22px !important; padding-right: 22px !important; }
+    .title { font-size: 28px !important; line-height: 34px !important; }
+    .wide, .wide a { display: block !important; width: auto !important; }
+    .label, .value { display: block !important; width: auto !important; }
+    .label { padding-bottom: 0 !important; border-bottom: 0 !important; }
+    .value { padding-top: 2px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#f1f1f1;">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">Choose a password to open your ticket, schedule and updates.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f1f1">
+<tr><td align="center" style="padding:24px 12px;">
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
+
+  <!-- Header -->
+  <tr><td class="side" bgcolor="#050505" style="padding:28px 40px 34px;background:#050505;border-radius:14px 14px 0 0;">
+    <img src="{{ .SiteURL }}/email/dscs-logo.png" width="150" height="52" alt="DSCS" style="display:block;border:0;color:#ffffff;font-family:'Mona Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:24px;font-weight:700;">
+    <h1 class="title" style="margin:34px 0 0;font-family:'Mona Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:34px;line-height:40px;font-weight:800;color:#ffffff;">Welcome to DSCS&nbsp;Events.</h1>
+  </td></tr>
+
+  <!-- Content -->
+  <tr><td class="side" bgcolor="#ffffff" style="padding:32px 40px 36px;background:#ffffff;border-radius:0 0 14px 14px;font-family:'Mona Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:25px;color:#050505;">
+    <p style="margin:0;">Hi{{ if .Data.full_name }} <strong>{{ .Data.full_name }}</strong>{{ end }},</p>
+    <p style="margin:14px 0 0;">You're registered{{ if .Data.event_names }} for <strong>{{ .Data.event_names }}</strong>{{ end }}. The participant portal has your ticket, the schedule and every update. Choose a password to open it.</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;border-top:1px solid #dcdcdc;">
+{{ if .Data.registration_id }}<tr><td class="label" width="150" style="padding:12px 0;border-bottom:1px solid #dcdcdc;font-family:'Mona Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;vertical-align:top;color:#595959;">Registration ID</td><td class="value" style="padding:12px 0;border-bottom:1px solid #dcdcdc;font-family:'Mona Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;vertical-align:top;color:#050505;font-weight:600;word-break:break-word;">{{ .Data.registration_id }}</td></tr>{{ end }}
+      <tr><td class="label" width="150" style="padding:12px 0;border-bottom:1px solid #dcdcdc;font-family:'Mona Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;vertical-align:top;color:#595959;">Login email</td><td class="value" style="padding:12px 0;border-bottom:1px solid #dcdcdc;font-family:'Mona Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;vertical-align:top;color:#050505;font-weight:600;word-break:break-word;">{{ .Email }}</td></tr>
+    </table>
+    <table role="presentation" class="wide" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;"><tr>
+      <td class="wide" align="center" bgcolor="#050505" style="border-radius:26px;background:#050505;">
+        <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 30px;border:1px solid #050505;border-radius:26px;font-family:'Mona Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:22px;font-weight:600;color:#ffffff;text-decoration:none;">Set up my account</a>
+      </td>
+    </tr></table>
+    <p style="margin:32px 0 0;font-size:17px;font-weight:700;">Your first login</p>
+    <ol style="margin:10px 0 0;padding:0 0 0 22px;">
+      <li style="margin:0 0 6px;">Press <strong>Set up my account</strong>. The link works once and only for a limited time.</li>
+      <li style="margin:0 0 6px;">Choose a password with 8 characters or more, including a letter and a number.</li>
+      <li style="margin:0;">Your dashboard opens. On the day, show the ticket there on your phone. A screenshot won't scan.</li>
+    </ol>
+    <p style="margin:20px 0 0;">Already set up? <a href="{{ .SiteURL }}/portal/login" style="color:#050505;font-weight:600;">Login to Participant Portal</a></p>
+    <p style="margin:14px 0 0;">Link expired? <a href="{{ .SiteURL }}/portal/forgot-password" style="color:#050505;font-weight:600;">Ask for a new one</a> with the email above.</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;"><tr><td style="padding:16px 20px;border-left:3px solid #050505;background:#f1f1f1;font-family:'Mona Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:22px;color:#050505;">
+      <strong>Keep it yours.</strong> Nobody else should use this link. DSCS never asks for your password, by email, phone or chat. Don't forward this email: the link opens your account.
+    </td></tr></table>
+    <p style="margin:24px 0 0;font-size:13px;line-height:20px;color:#595959;">Button not working? Copy this address into your browser:<br><a href="{{ .ConfirmationURL }}" style="color:#050505;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+  </td></tr>
+
+  <!-- Footer -->
+  <tr><td class="side" style="padding:24px 40px;font-family:'Mona Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#595959;">
+    Department Society of Cyber Security (DSCS), VIT Chennai<br>
+    You got this email because an account at DSCS Events uses this address. If that is a mistake, you can ignore it.
+  </td></tr>
+
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr>
+</table>
+</body>
+</html>

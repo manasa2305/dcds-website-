@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseKey, supabaseUrl } from "./config";
 
 /** Pages for people who aren't signed in. */
-const open = /^\/(ops\/login|portal\/(login|forgot-password|reset-password|events(\/[^/]+)?))$/;
+const open = /^\/(ops\/login|portal\/(login|forgot-password|reset-password|accept-invite|events(\/[^/]+)?))$/;
 
 /**
  * Renews the session cookies and sends signed-out people to the sign-in page before

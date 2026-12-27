@@ -200,5 +200,13 @@ export type AccountResult = z.infer<typeof accountResultSchema>;
 export const participantAccountSchema = z.object({
   participantId: z.string(), name: z.string(), email: z.string(), status: z.enum(["NONE", "TEMPORARY", "ACTIVE"]),
   registrations: z.array(z.object({ eventId: z.string(), eventName: z.string(), registrationNumber: z.string() })),
+  /** Null when none was asked for. */
+  invitation: z.object({ status: z.enum(["PENDING", "SENT", "FAILED", "ACCEPTED"]), message: z.string().nullable(), sentAt: z.string().nullable() }).nullable(),
 });
+/** `testing`: only the server's test addresses are sent to. */
+export const invitationSetupSchema = z.object({ ready: z.boolean(), testing: z.boolean() });
+export type InvitationSetup = z.infer<typeof invitationSetupSchema>;
+/** `problem` says why sending stopped with people still waiting. */
+export const sendReportSchema = z.object({ sent: count, failed: count, waiting: count, problem: z.string().nullable() });
+export type SendReport = z.infer<typeof sendReportSchema>;
 export type ParticipantAccount = z.infer<typeof participantAccountSchema>;

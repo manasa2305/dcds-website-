@@ -26,5 +26,14 @@ minimum_password_length = 8
 enable_signup = true
 enable_confirmations = true
 
+# The hosted project has its own copy of these. Paste them there: see docs/PARTICIPANT_INVITATIONS.md.
+[auth.email.template.invite]
+subject = "Set up your DSCS Events account"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.recovery]
+subject = "Choose your DSCS Events password"
+content_path = "./supabase/templates/recovery.html"
+
 [storage]
 enabled = true

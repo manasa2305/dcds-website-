@@ -13,6 +13,7 @@ PostgreSQL on Supabase. The migrations in `supabase/migrations` are the source o
 | `…0700_statistics` | Dashboard figures, and who may call which function |
 | `20261227…` (four files), `20261228…` | The participant portal. See [PARTICIPANT_PORTAL_IMPLEMENTATION.md](PARTICIPANT_PORTAL_IMPLEMENTATION.md#database-changes) |
 | `20261230000100_event_days_and_live_passes` | Events of several days, attendance each morning and evening, QR passes that keep changing |
+| `20261231000100_account_invitations` | Who has been invited to set up an account, and how it went |
 
 ## Tables
 

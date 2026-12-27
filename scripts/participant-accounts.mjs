@@ -72,7 +72,7 @@ if (options.reset) {
   if (options["dry-run"]) stop(`${person.full_name} would get a new temporary password.`);
   const password = temporaryPassword();
   // This also ends every session of the account.
-  must(await admin.updateUserById(profile.id, { password }), "set the password");
+  must(await admin.updateUserById(profile.id, { password, email_confirm: true }), "set the password");
   must(await link(person.id, profile.id, true), "mark the password as temporary");
   save([{ name: person.full_name, email, temporary_password: password, note: "" }]);
   process.exit(0);

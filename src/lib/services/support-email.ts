@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { createTransport } from "nodemailer";
 import { supportOutbox } from "@/lib/supabase/admin";
+import { siteAddress } from "@/lib/utils/site";
 import { call } from "./database";
 
 type Email = { id: string; recipient: string; subject: string; body: string; link: string };
@@ -9,11 +10,11 @@ type Email = { id: string; recipient: string; subject: string; body: string; lin
 /** Any mail server will do, for example Gmail's with an app password. Without these settings emails wait in the database, and everything else works. */
 function mailServer() {
   const { SMTP_HOST: host, SMTP_PORT, SMTP_USER: user, SMTP_PASSWORD: pass, SUPPORT_EMAIL_FROM: from } = process.env;
-  const site = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  const site = siteAddress();
   if (!host || !from || !site || !process.env.SUPABASE_SERVICE_ROLE_KEY) return undefined;
   const port = Number(SMTP_PORT || 587);
   return {
-    from, site: site.replace(/\/+$/, ""),
+    from, site,
     // With a password, the connection has to be encrypted.
     transport: createTransport({ host, port, secure: port === 465, requireTLS: Boolean(user) && port !== 465, ...(user && { auth: { user, pass } }), connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 15_000 }),
   };
