@@ -128,7 +128,7 @@ function Poster({ eventId, url }: { eventId: string; url: string | null }) {
   return (
     <Card title="Poster" note="Participants see it on the event's card and page, in place of the black pattern. Anyone with the event's address can see it.">
       <Cover event={{ bannerUrl: url }} className="aspect-[5/2] w-full max-w-xl rounded-card" />
-      <p className="mt-3 text-sm text-muted">This is how the card cuts it. The event's own page and the list cut it to a square, so a wide picture with its words close to the middle works best, about 1500 by 600.</p>
+      <p className="mt-3 text-sm text-muted">This is how the card cuts it. The event&apos;s own page and the list cut it to a square, so a wide picture with its words close to the middle works best, about 1500 by 600.</p>
       <input ref={picker} type="file" aria-label="Poster file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => {
         const file = e.target.files?.[0];
         // Emptied, so the same file can be chosen again.
