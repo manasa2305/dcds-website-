@@ -19,6 +19,7 @@ const nav = [
   ["/portal/my-events", "My events"],
   ["/", "All events"],
   ["/portal/announcements", "Announcements"],
+  ["/portal/support", "Support"],
 ] as const;
 const more = [["/portal/notifications", "Notifications"], ["/portal/profile", "Profile"]] as const;
 const parts = [["/portal/schedule/", "/portal/my-events"], ["/portal/resources/", "/portal/my-events"]] as const;

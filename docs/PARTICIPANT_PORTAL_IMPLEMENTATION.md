@@ -12,6 +12,8 @@ It is part of the same site, database and sign-in as EventOps. **A participant's
 | [ANNOUNCEMENT_SYSTEM.md](ANNOUNCEMENT_SYSTEM.md) | Announcements and notifications |
 | [PARTICIPANT_PORTAL_SECURITY.md](PARTICIPANT_PORTAL_SECURITY.md) | Who can reach what |
 
+**Support tickets** have a page of their own: [SUPPORT_TICKETS.md](SUPPORT_TICKETS.md).
+
 ## Set it up
 
 ### Database

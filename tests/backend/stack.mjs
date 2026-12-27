@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
-const ports = { gateway: 54921, mailbox: 54924, site: 3947 };
+const ports = { gateway: 54921, mailbox: 54924, smtp: 54925, site: 3947 };
 const net = "eventops-test";
 const names = { db: `${net}-db`, auth: `${net}-auth`, rest: `${net}-rest`, storage: `${net}-storage`, mail: `${net}-mail`, gateway: `${net}-gateway` };
 // Made up afresh on every run, for containers that listen on this computer alone.
@@ -31,6 +31,7 @@ export const settings = {
   NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${ports.gateway}`,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: key("anon"),
   SUPABASE_SERVICE_ROLE_KEY: key("service_role"),
+  SMTP_HOST: "127.0.0.1", SMTP_PORT: String(ports.smtp), SMTP_USER: "", SMTP_PASSWORD: "", SUPPORT_EMAIL_FROM: "DSCS Support <support@example.com>", SITE_URL: "https://events.example.com",
 };
 
 const docker = (...args) => execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -60,7 +61,7 @@ export async function up() {
   await until("The database", () => sql("select 1 from pg_roles where rolname = 'authenticator'", "supabase_admin").trim() === "1");
   sql(`alter user authenticator password '${password}'; alter user supabase_auth_admin password '${password}'; alter user supabase_storage_admin password '${password}';`, "supabase_admin");
 
-  run(names.mail, "-p", `127.0.0.1:${ports.mailbox}:8025`, "axllent/mailpit:v1.27");
+  run(names.mail, "-p", `127.0.0.1:${ports.mailbox}:8025`, "-p", `127.0.0.1:${ports.smtp}:1025`, "axllent/mailpit:v1.27");
   run(names.auth,
     "-e", "GOTRUE_API_HOST=0.0.0.0", "-e", "GOTRUE_API_PORT=9999", "-e", `API_EXTERNAL_URL=${settings.NEXT_PUBLIC_SUPABASE_URL}`,
     "-e", "GOTRUE_DB_DRIVER=postgres", "-e", `GOTRUE_DB_DATABASE_URL=postgres://supabase_auth_admin:${password}@${names.db}:5432/postgres`,
@@ -121,7 +122,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const command = process.argv[2];
   if (command === "up") {
     await up();
-    console.log(Object.entries(settings).map(([name, value]) => `${name}=${value}`).join("\n"));
+    console.log(Object.entries(settings).map(([name, value]) => `${name}=${value.includes(" ") ? `"${value}"` : value}`).join("\n"));
     // Not on standard output, which is written to .env.local.
     console.error(`Emails, such as the one that confirms a new account, arrive at ${mailbox}`);
   } else if (command === "stop") stop();
