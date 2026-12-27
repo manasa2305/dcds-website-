@@ -178,3 +178,21 @@ export type PortalSettings = z.infer<typeof portalSettingsSchema>;
 export type OpsPayment = z.infer<typeof opsPaymentSchema>;
 export type OpsPayments = z.infer<typeof opsPaymentsSchema>;
 export type OpsAnnouncement = z.infer<typeof opsAnnouncementSchema>;
+
+// Participants' accounts, for admins ------------------------------------------------------
+
+/** What identifies someone in an uploaded list. */
+export type AccountRow = { name: string; email: string; registrationNumber: string };
+/** READY is the answer to a check. LINKED is an old account of theirs, which keeps its password. */
+export const accountOutcomes = ["READY", "CREATED", "RENEWED", "LINKED", "DUPLICATE", "FAILED"] as const;
+export const accountResultSchema = z.object({
+  name: z.string(), email: z.string(), registrationNumber: z.string(), outcome: z.enum(accountOutcomes), message: z.string(),
+  /** Only in the answer that made it. It is stored nowhere. */
+  temporaryPassword: z.string().optional(),
+});
+export type AccountResult = z.infer<typeof accountResultSchema>;
+export const participantAccountSchema = z.object({
+  participantId: z.string(), name: z.string(), email: z.string(), status: z.enum(["NONE", "TEMPORARY", "ACTIVE"]),
+  registrations: z.array(z.object({ eventId: z.string(), eventName: z.string(), registrationNumber: z.string() })),
+});
+export type ParticipantAccount = z.infer<typeof participantAccountSchema>;

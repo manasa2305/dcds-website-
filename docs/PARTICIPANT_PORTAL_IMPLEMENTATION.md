@@ -56,7 +56,17 @@ Nothing new. `SUPABASE_SERVICE_ROLE_KEY` is now needed for receipts as well as f
 
 ### Give participants their logins
 
-On your own computer, with `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`:
+**In EventOps → Participant accounts** (admins only):
+
+1. Upload a CSV with *Participant Name*, *Email Address* and *VIT Registration ID*. All three must match a registration that was already imported. Other columns are ignored.
+2. Look over the check. Each row is ready, a duplicate, or failed with the reason. Nothing has been created yet.
+3. **Create accounts**, then **Download logins** before leaving the page. The passwords are stored nowhere, so they can't be shown again.
+4. Email each person only their own row, then delete the file. At first login they have to choose their own password.
+
+If logins were lost, upload the file again with *Give new passwords to people who haven't logged in yet* ticked, or press **New password** beside one person.
+The page also shows who has no account, who hasn't logged in and who is active. The site's server needs `SUPABASE_SERVICE_ROLE_KEY`.
+
+**Or from the command line**, for a whole event without a CSV, by the same rules. On your own computer, with `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`:
 
 ```bash
 npm run participants:accounts -- --event "Event name" --dry-run
@@ -144,6 +154,7 @@ ones, and nothing is shown when there are none. **There is no scoreboard**, beca
 
 | EventOps | Who |
 | --- | --- |
+| `/ops/accounts` | Admins |
 | `/ops/payments` | Admins |
 | `/ops/announcements` | Admins, and staff for their events. Staff write only where an admin allowed it |
 | `/ops/events/[eventId]/portal` | Admins |

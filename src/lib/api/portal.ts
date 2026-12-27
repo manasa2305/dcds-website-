@@ -41,6 +41,9 @@ export const portalApi = {
   approve: (id: string) => request("POST", `/api/ops/payments/${encodeURIComponent(id)}/approve`, p.opsPaymentDetailSchema, {}),
   reject: (id: string, reason: string) => request("POST", `/api/ops/payments/${encodeURIComponent(id)}/reject`, p.opsPaymentDetailSchema, { reason }),
   cancelRegistration: (eventId: string, id: string) => request("PATCH", `/api/events/${encodeURIComponent(eventId)}/participants/${encodeURIComponent(id)}`, done, { registrationStatus: "CANCELLED" }),
+  accounts: () => request("GET", "/api/ops/accounts", z.array(p.participantAccountSchema)),
+  provision: (input: { rows: p.AccountRow[]; check: boolean; renew: boolean }) => request("POST", "/api/ops/accounts", z.array(p.accountResultSchema), input),
+  newPassword: (participantId: string) => request("POST", `/api/ops/accounts/${encodeURIComponent(participantId)}/password`, p.accountResultSchema, {}),
   opsAnnouncements: () => request("GET", "/api/ops/announcements", p.opsAnnouncementsSchema),
   saveAnnouncement: (id: string | undefined, input: object) =>
     request(id ? "PATCH" : "POST", `/api/ops/announcements${id ? `/${encodeURIComponent(id)}` : ""}`, p.opsAnnouncementSchema, input),

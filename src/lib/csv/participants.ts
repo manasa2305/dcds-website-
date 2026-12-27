@@ -14,16 +14,16 @@ export type ParsedParticipants = { rows: ParticipantRow[]; problems: RowProblem[
 export const TEMPLATE_HEADERS = ["name", "registrationNumber", "email", "phone", "college"] as const;
 
 /** Column titles people actually use, compared without case, spaces or punctuation. */
-const aliases: Record<keyof ParticipantInput, string[]> = {
+export const aliases: Record<keyof ParticipantInput, string[]> = {
   name: ["name", "fullname", "participantname", "studentname"],
-  registrationNumber: ["registrationnumber", "regno", "regnumber", "registrationno", "registerno", "registernumber"],
+  registrationNumber: ["registrationnumber", "regno", "regnumber", "registrationno", "registerno", "registernumber", "registrationid", "vitregistrationid", "vitregistrationnumber", "vitregistrationno"],
   email: ["email", "emailid", "emailaddress", "mail"],
   phone: ["phone", "phonenumber", "phoneno", "mobile", "mobilenumber", "contact", "contactnumber"],
   college: ["college", "collegename", "institution", "university"],
 };
 /** Used when the list has it, and not missed when it doesn't. */
 const teamTitles = ["team", "teamname"];
-const plain = (title: string) => title.toLowerCase().replace(/[^a-z]/g, "");
+export const plain = (title: string) => title.toLowerCase().replace(/[^a-z]/g, "");
 
 export const MAX_ROWS = 5000;
 

@@ -29,6 +29,7 @@ export const useAnnouncements = () => useQuery({ queryKey: own("announcements"),
 export const useAnnouncement = (id: string) => useQuery({ queryKey: own("announcements", id), queryFn: () => api.announcement(id) });
 export const useNotifications = () => useQuery({ queryKey: own("notifications"), queryFn: api.notifications, refetchInterval: soon, enabled });
 
+export const useAccounts = () => useQuery({ queryKey: ["ops-portal", "accounts"], queryFn: api.accounts, enabled });
 export const usePayments = () => useQuery({ queryKey: ops("payments"), queryFn: api.payments, refetchInterval: soon, enabled });
 /** Asked for again within the minute that the receipt's address works, and never kept. */
 export const usePaymentDetail = (id: string) => useQuery({ queryKey: ops("payment", id), queryFn: () => api.paymentDetail(id), refetchInterval: 45_000, gcTime: 0 });
