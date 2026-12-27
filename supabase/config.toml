@@ -17,14 +17,13 @@ enabled = false
 [auth]
 site_url = "http://localhost:3000"
 additional_redirect_urls = ["http://localhost:3000/**"]
-# Participants sign up by themselves. Such an account can only ever be a participant.
-enable_signup = true
+# Organisers hand out every account (npm run participants:accounts), so nobody signs up.
+enable_signup = false
 minimum_password_length = 8
 
 [auth.email]
+# Signing in by email. The setting under [auth] is what stops people making accounts.
 enable_signup = true
-# Keep this on in the hosted project too. Without it an email address proves nothing, and
-# registrations entered by organisers are never handed to an account.
 enable_confirmations = true
 
 [storage]
