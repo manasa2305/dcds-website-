@@ -4,6 +4,7 @@ import * as p from "@/types/portal";
 import { apiBaseUrl } from "./config";
 import { ApiError } from "./errors";
 import { problemIn, request } from "./http";
+import { LIMIT, slowChange } from "./send";
 
 /**
  * The participant portal and its management pages. There is no demo version of these: invented
@@ -73,6 +74,8 @@ export async function uploadReceipt(eventId: string, { file, reference, again, o
     if (token) send.setRequestHeader("Authorization", `Bearer ${token}`);
     send.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     send.onerror = () => reject(new ApiError("NETWORK", "Couldn't reach the server. Check the connection and try again."));
+    send.timeout = LIMIT.file;
+    send.ontimeout = () => reject(new ApiError("NETWORK", slowChange));
     send.onload = () => {
       let json: unknown;
       try {

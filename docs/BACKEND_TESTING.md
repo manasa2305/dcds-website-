@@ -31,8 +31,12 @@ Answers are checked against Person 1's `src/types/schemas.ts`, so a change that 
 
 ### Last result
 
-27 December 2026: **152 of 152 passed**, with Postgres 17.6.1.011, Auth 2.180.0, PostgREST 13.0.5 and Storage 1.28.0. The portal was also driven in Chromium against
+27 December 2026: **153 of 153 passed**, with Postgres 17.6.1.011, Auth 2.180.0, PostgREST 13.0.5 and Storage 1.28.0. The portal was also driven in Chromium against
 the same servers, at desktop and phone widths: browsing signed out, first login with a new password, a receipt sent, approved on the admin's screen, and the ticket's live code scanned by a camera, then refused once it was old.
+
+**Size and slow connections.** 1,200 people import in about 0.6 seconds and 5,000 in under a second of database time. In Chromium, limited to 1.6 Mbit/s with 150 ms
+of delay, a page is there in about 3 seconds on the first visit and 1 on the next; at 400 kbit/s with 400 ms, in about 10 on the first. Checked with the connection cut, the
+answer to a check-in lost, and no answer at all: the page says so, nothing is sent later by itself, and trying again never records anyone twice.
 
 **Not tested:** a hosted Supabase project, `supabase start`, and a physical phone. `supabase/config.toml` is for the Supabase CLI, which wasn't available here.
 

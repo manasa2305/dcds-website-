@@ -4,6 +4,7 @@ import * as s from "@/types/support";
 import { apiBaseUrl } from "./config";
 import { ApiError } from "./errors";
 import { problemIn, request } from "./http";
+import { LIMIT, send } from "./send";
 
 const done = z.unknown();
 const at = (...parts: string[]) => parts.map(encodeURIComponent).join("/");
@@ -38,14 +39,9 @@ async function sendFile(side: Side, ticketId: string, messageId: string | undefi
   const body = new FormData();
   body.set("file", file);
   if (messageId) body.set("messageId", messageId);
-  let response: Response;
-  try {
-    response = await fetch(`${apiBaseUrl}${base(side)}/${at("tickets", ticketId, "attachments")}`, { method: "POST", credentials: apiBaseUrl ? "omit" : "same-origin", headers: token ? { Authorization: `Bearer ${token}` } : {}, body });
-  } catch {
-    throw new ApiError("NETWORK", "Couldn't reach the server.");
-  }
+  const { response, json } = await send(`${apiBaseUrl}${base(side)}/${at("tickets", ticketId, "attachments")}`, { method: "POST", credentials: apiBaseUrl ? "omit" : "same-origin", headers: token ? { Authorization: `Bearer ${token}` } : {}, body }, LIMIT.file);
   if (response.status === 413) throw new ApiError("VALIDATION", "The file is too large.");
-  if (!response.ok) throw problemIn(response.status, await response.json().catch(() => undefined));
+  if (!response.ok) throw problemIn(response.status, json);
 }
 
 /** One after the other. What they belong to is saved already, so a file that fails is told and doesn't stop the rest. */

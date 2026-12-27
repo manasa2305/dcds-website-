@@ -5,6 +5,7 @@ import { apiBaseUrl } from "./config";
 import type { EventOpsApi } from "./contract";
 import { agreed, proposed } from "./endpoints";
 import { ApiError, type ApiErrorCode } from "./errors";
+import { LIMIT, send } from "./send";
 
 const byStatus: Record<number, [ApiErrorCode, string]> = {
   400: ["VALIDATION", "The server rejected some of the details. Check them and try again."],
@@ -38,27 +39,21 @@ export function problemIn(status: number, json: unknown): ApiError {
 }
 
 /** Success is `{ data }`, failure is `{ error: { code, message } }`. */
-export async function request<T>(method: Method, path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+export async function request<T>(method: Method, path: string, schema: z.ZodType<T>, body?: unknown, limit: number = method === "GET" ? LIMIT.read : LIMIT.change): Promise<T> {
   const token = await accessToken();
-  let response: Response;
-  try {
-    response = await fetch(apiBaseUrl + path, {
-      method,
-      credentials: apiBaseUrl ? "omit" : "same-origin",
-      headers: {
-        Accept: "application/json",
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    throw new ApiError("NETWORK", "Couldn't reach the server. Check the connection and try again.");
-  }
+  const { response, json: answer } = await send(apiBaseUrl + path, {
+    method,
+    credentials: apiBaseUrl ? "omit" : "same-origin",
+    headers: {
+      Accept: "application/json",
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }, limit);
 
-  const json: unknown = response.status === 204 ? { data: undefined } : await response.json().catch(() => undefined);
-
-  if (!response.ok) throw problemIn(response.status, json);
+  if (!response.ok) throw problemIn(response.status, answer);
+  const json = response.status === 204 ? { data: undefined } : answer;
 
   const parsed = z.object({ data: schema }).safeParse(json);
   if (!parsed.success) {
@@ -70,6 +65,7 @@ export async function request<T>(method: Method, path: string, schema: z.ZodType
 
 const get = <T>(path: string, schema: z.ZodType<T>) => request("GET", path, schema);
 const post = <T>(path: string, schema: z.ZodType<T>, body: unknown) => request("POST", path, schema, body);
+const atDesk = <T>(path: string, schema: z.ZodType<T>, body: unknown) => request("POST", path, schema, body, LIMIT.desk);
 const patch = <T>(path: string, schema: z.ZodType<T>, body: unknown) => request("PATCH", path, schema, body);
 
 export const httpApi: EventOpsApi = {
@@ -89,14 +85,14 @@ export const httpApi: EventOpsApi = {
   importParticipants: (id, participants) => post(proposed.importParticipants(id), s.importResultSchema, { participants }),
 
   listAttendance: (id) => get(agreed.attendance(id), z.array(s.attendanceRecordSchema)),
-  checkIn: (id, participantId, session) => post(agreed.checkIn(id), s.checkInResultSchema, { participantId, session }),
-  scan: (id, token, session) => post(agreed.scan(id), s.checkInResultSchema, { token, session }),
+  checkIn: (id, participantId, session) => atDesk(agreed.checkIn(id), s.checkInResultSchema, { participantId, session }),
+  scan: (id, token, session) => atDesk(agreed.scan(id), s.checkInResultSchema, { token, session }),
 
   listGoodies: (id) => get(agreed.goodies(id), z.array(s.goodieSchema)),
   createGoodie: (id, input) => post(agreed.goodies(id), s.goodieSchema, input),
   updateGoodie: (id, goodieId, input) => patch(proposed.goodie(id, goodieId), s.goodieSchema, input),
   addStock: (id, goodieId, quantity) => post(proposed.goodieStock(id, goodieId), s.goodieSchema, { quantity }),
-  issueGoodie: (id, input) => post(agreed.issue(id), s.distributionSchema, input),
+  issueGoodie: (id, input) => atDesk(agreed.issue(id), s.distributionSchema, input),
   listDistributions: (id) => get(proposed.distributions(id), z.array(s.distributionSchema)),
 
   getDashboardStats: (id) => get(agreed.dashboardStats(id), s.dashboardStatsSchema),

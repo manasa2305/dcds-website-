@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 import { Providers } from "@/components/ops/layout/Providers";
 import "../(ops)/ops.css";
 
-const hubot = Hubot_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-hubot" });
-const mona = Mona_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-mona" });
+// Not preloaded, for the reason given in the other layout.
+const hubot = Hubot_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-hubot", preload: false });
+const mona = Mona_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-mona", preload: false });
 
 export const metadata: Metadata = {
   title: { default: "DSCS Events", template: "%s | DSCS Events" },

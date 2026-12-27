@@ -1,7 +1,9 @@
 "use client";
 
 import { ScanLine } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
+import type { ComponentProps } from "react";
 import { useDashboardStats } from "@/lib/hooks/queries";
 import { can } from "@/lib/permissions";
 import { formatDays } from "@/lib/utils/format";
@@ -11,12 +13,18 @@ import { EventStatusBadge } from "../events/EventStatusBadge";
 import { useUser } from "../layout/OpsShell";
 import { ButtonLink } from "../ui/Button";
 import { Card, PageHeader } from "../ui/Card";
-import { Loaded } from "../ui/States";
-import { AttendanceChart } from "./AttendanceChart";
+import { Empty, Loaded, Loading } from "../ui/States";
+import type { AttendanceChart as Attendance } from "./AttendanceChart";
 import { AttendanceProgress } from "./AttendanceProgress";
-import { DistributionChart } from "./DistributionChart";
+import type { DistributionChart as Distribution } from "./DistributionChart";
 import { RecentActivity } from "./RecentActivity";
 import { StatStrip } from "./StatCard";
+
+// The figures and names are what people come for, so they don't wait for the drawing library, or fail with it.
+const Drawing = () => <Card className="h-full"><Loading rows={6} /></Card>;
+const Missing = () => <Card className="h-full"><Empty title="This chart couldn't be loaded.">Reload the page to try again.</Empty></Card>;
+const AttendanceChart = dynamic<ComponentProps<typeof Attendance>>(() => import("./AttendanceChart").then((m) => m.AttendanceChart, () => Missing), { ssr: false, loading: Drawing });
+const DistributionChart = dynamic<ComponentProps<typeof Distribution>>(() => import("./DistributionChart").then((m) => m.DistributionChart, () => Missing), { ssr: false, loading: Drawing });
 
 const methods = { QR: "QR code", MANUAL: "Manual" };
 

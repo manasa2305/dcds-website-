@@ -23,7 +23,7 @@ export function CheckInOutcome({ result, several, action }: { result: Outcome; /
     CHECKED_IN: { icon: Check, title: "Checked in", className: "bg-obsidian text-white" },
     ALREADY_CHECKED_IN: { icon: History, title: "Already checked in", className: "border-[3px] border-obsidian bg-white" },
     INVALID: { icon: X, title: "Not valid", className: "hatched border-[3px] border-obsidian" },
-    FAILED: { icon: CircleAlert, title: "Not recorded", className: "hatched border-[3px] border-obsidian" },
+    FAILED: { icon: CircleAlert, title: "Not confirmed", className: "hatched border-[3px] border-obsidian" },
   }[result.outcome];
   const person = "participant" in result ? result.participant : undefined;
   const record = "session" in result ? result.participant.checkIns.find((c) => isSame(c, result.session)) : undefined;
