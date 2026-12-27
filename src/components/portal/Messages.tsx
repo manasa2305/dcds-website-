@@ -67,12 +67,16 @@ export function AnnouncementScreen({ id }: { id: string }) {
   );
 }
 
-function Row({ n, onRead }: { n: Notification; onRead: () => void }) {
+const kinds: Record<Notification["type"], string> = {
+  ANNOUNCEMENT: "Announcement", CTF_UPDATE: "CTF update", SCHEDULE: "Schedule", PAYMENT: "Payment", REGISTRATION: "Registration", EVENT_STATUS: "Event", REMINDER: "Reminder",
+};
+
+export function NotificationRow({ n, onRead }: { n: Notification; onRead: () => void }) {
   const body = (
     <>
       <span className="flex items-center gap-3">{!n.isRead && <span className="size-2.5 shrink-0 rounded-full bg-obsidian"><span className="sr-only">Unread</span></span>}<span className={n.isRead ? "font-medium" : "font-semibold"}>{n.title}</span></span>
       <span className="mt-0.5 block max-w-[80ch] [overflow-wrap:anywhere]">{n.message}</span>
-      <span className="mt-1 block text-sm text-muted">{[formatDateTime(n.createdAt), n.eventName].filter(Boolean).join(" · ")}</span>
+      <span className="mt-1 block text-sm text-muted">{[kinds[n.type], formatDateTime(n.createdAt), n.eventName].filter(Boolean).join(" · ")}</span>
     </>
   );
   const look = cx("block w-full px-6 py-4 text-left transition-colors hover:bg-studio");
@@ -88,6 +92,7 @@ export function NotificationsScreen() {
   const query = useNotifications();
   const read = useSend((id: string) => portalApi.readNotification(id));
   const all = useSend(() => portalApi.readAllNotifications());
+  const [show, setShow] = useState("");
   return (
     <>
       <PageHeader title="Notifications" lead={query.data ? (query.data.unread ? `${query.data.unread} unread` : "You're up to date.") : undefined}>
@@ -95,7 +100,18 @@ export function NotificationsScreen() {
       </PageHeader>
       <Card flush className="[&>div]:pt-0!">
         <Loaded query={query}>
-          {({ notifications }) => notifications.length ? <ul>{notifications.map((n) => <Row key={n.id} n={n} onRead={() => read.mutate(n.id)} />)}</ul> : <Empty title="Nothing here yet.">News about your registrations, payments and events appears here.</Empty>}
+          {({ notifications }) => {
+            const shown = notifications.filter((n) => !show || (show === "unread" ? !n.isRead : n.type === show));
+            // Only kinds there are, so no choice leads to an empty list.
+            const present = (Object.keys(kinds) as Notification["type"][]).filter((kind) => notifications.some((n) => n.type === kind));
+            if (!notifications.length) return <Empty title="Nothing here yet.">News about your registrations, payments and events appears here.</Empty>;
+            return (
+              <>
+                <div className="border-b border-line px-6 pt-5 pb-5"><Select label="Show" value={show} onChange={(e) => setShow(e.target.value)} options={[["", "All notifications"], ["unread", "Unread"], ...present.map((kind) => [kind, kinds[kind]] as const)]} className="max-w-64" /></div>
+                {shown.length ? <ul>{shown.map((n) => <NotificationRow key={n.id} n={n} onRead={() => read.mutate(n.id)} />)}</ul> : <Empty title="No unread notifications." />}
+              </>
+            );
+          }}
         </Loaded>
       </Card>
     </>

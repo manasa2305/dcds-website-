@@ -5,5 +5,5 @@ import { LoginScreen } from "@/components/portal/Auth";
 export const metadata: Metadata = { title: "Sign in" };
 
 export default function Page() {
-  return <Suspense><LoginScreen start="organiser" /></Suspense>;
+  return <Suspense><LoginScreen side="organiser" /></Suspense>;
 }

@@ -112,10 +112,10 @@ function State({ payment }: { payment: Payment }) {
   const { registration, submissions: [latest] } = payment;
   const [title, text] =
     registration.registrationStatus === "CANCELLED" ? ["This registration was cancelled", "Contact the organisers if you think that's a mistake."]
-    : registration.paymentStatus === "NOT_REQUIRED" ? ["There is nothing to pay", "Your registration is confirmed."]
-    : registration.paymentStatus === "APPROVED" ? ["Your payment is approved", "Your place is confirmed and your pass is ready."]
+    : registration.paymentStatus === "NOT_REQUIRED" ? ["No payment is required", "There is nothing to pay here for this event."]
+    : registration.paymentStatus === "APPROVED" ? ["Your payment is approved", "Your ticket is ready."]
     : registration.paymentStatus === "REJECTED" ? ["Your receipt wasn't accepted", latest?.rejectionReason ?? ""]
-    : latest ? ["Your receipt is being checked", "You'll get a notification here as soon as the organisers have decided."]
+    : latest ? ["Pending verification", "The organisers are checking your receipt. You'll get a notification here as soon as they have decided."]
     : ["Send your payment receipt", "Pay with the details on this page, then upload the receipt."];
   return (
     <Card className={registration.paymentStatus === "REJECTED" ? "shadow-[inset_0_0_0_2px_var(--color-obsidian)]" : undefined}>
@@ -130,7 +130,7 @@ function State({ payment }: { payment: Payment }) {
           latest?.reviewedAt ? ["Checked", formatDateTime(latest.reviewedAt)] : null,
         ]} />
       </div>
-      {registration.registrationStatus === "CONFIRMED" && <ButtonLink href={`/portal/my-events/${registration.eventId}`} className="mt-6">Open my pass</ButtonLink>}
+      {registration.qrToken && <ButtonLink href={`/portal/my-events/${registration.eventId}`} className="mt-6">Open my ticket</ButtonLink>}
     </Card>
   );
 }
@@ -143,11 +143,11 @@ export function PaymentScreen({ eventId }: { eventId: string }) {
     <Loaded query={event}>
       {(e) => (
         <>
-          <PageHeader title="Payment" lead={e.name} />
+          <PageHeader title="Payment" lead={e.name}><ButtonLink variant="secondary" href={`/portal/my-events/${e.id}`}>Back to the event</ButtonLink></PageHeader>
           <Loaded query={payment}>
             {(p) => {
               const waiting = p.registration.paymentStatus === "PENDING" && p.submissions.length > 0;
-              const due = p.registration.registrationStatus === "PENDING";
+              const due = p.registration.registrationStatus !== "CANCELLED" && ["PENDING", "REJECTED"].includes(p.registration.paymentStatus);
               return (
                 <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
                   <div className="min-w-0 space-y-4">

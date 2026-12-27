@@ -24,7 +24,7 @@ type Item = { id: string; title: string; isPublished: boolean } & Partial<Conten
 
 const kinds: Record<ContentKind, { title: string; one: string; note: string; none: string }> = {
   milestones: { title: "Timeline", one: "milestone", note: "The steps participants follow. Progress is counted from these.", none: "Add the dates participants should know, such as the briefing and the start." },
-  schedule: { title: "Schedule", one: "session", note: "What happens when, on the day or days of the event. Only registered participants see it.", none: "Add what happens, hour by hour." },
+  schedule: { title: "Schedule", one: "session", note: "What happens when, on the day or days of the event. Anyone can see it on the event's page. Important notes are only for registered participants.", none: "Add what happens, hour by hour." },
   rules: { title: "Rules and guidelines", one: "rule", note: "Each change to a rule's text gives it a new version number.", none: "Add the rules participants must know." },
   resources: { title: "Resources", one: "resource", note: "Links to the CTF platform, the community, handbooks and so on.", none: "Add the links participants need." },
 };
