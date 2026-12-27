@@ -1,5 +1,5 @@
 import { fromIndia, today } from "@/lib/utils/format";
-import type { Activity, Distribution, Goodie, OpsEvent, Participant, StaffMember } from "@/types";
+import type { Activity, Distribution, EventInput, Goodie, OpsEvent, Participant, StaffMember } from "@/types";
 
 /**
  * MOCK DATA. Every person, number and event below is invented. It is only loaded in
@@ -7,7 +7,7 @@ import type { Activity, Distribution, Goodie, OpsEvent, Participant, StaffMember
  * there is always one event in progress.
  */
 
-export type StoredEvent = Omit<OpsEvent, "registeredCount" | "presentCount">;
+export type StoredEvent = Omit<OpsEvent, "registeredCount" | "presentCount" | "status" | "autoStatus"> & Pick<EventInput, "status">;
 export type StoredGoodie = Omit<Goodie, "distributed" | "remaining">;
 export type Store = {
   events: StoredEvent[];

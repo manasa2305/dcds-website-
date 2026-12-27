@@ -90,7 +90,7 @@ The brief lists the paths only. The shapes, and the `eventId` parameter on the l
 **`Event`**
 ```json
 { "id": "…", "name": "…", "description": "", "date": "2027-01-20", "startTime": "09:00", "endTime": "18:00",
-  "venue": "…", "capacity": 350, "status": "DRAFT | UPCOMING | LIVE | COMPLETED | CANCELLED",
+  "venue": "…", "capacity": 350, "status": "DRAFT | UPCOMING | LIVE | COMPLETED | CANCELLED", "autoStatus": true,
   "registeredCount": 320, "presentCount": 191 }
 ```
 **`Participant`** (`attendance` is `null` until they are checked in)

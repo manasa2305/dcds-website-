@@ -14,12 +14,12 @@ const fields = z.object({
   eveningFrom: clock.optional(),
   venue: text("the venue"),
   capacity: whole(1),
-  /** Screens say LIVE and the database says ACTIVE. Both are accepted. */
-  status: z.enum(["DRAFT", "UPCOMING", "LIVE", "ACTIVE", "COMPLETED", "CANCELLED"]).transform((status) => (status === "LIVE" ? "ACTIVE" : status)),
+  /** AUTO follows the date and times. Screens say LIVE and the database says ACTIVE. Both are accepted. */
+  status: z.enum(["AUTO", "DRAFT", "UPCOMING", "LIVE", "ACTIVE", "COMPLETED", "CANCELLED"]).transform((status) => (status === "LIVE" ? "ACTIVE" : status)),
 });
 
 export const eventCreate = fields
-  .extend({ description: fields.shape.description.default(""), status: fields.shape.status.default("UPCOMING") })
+  .extend({ description: fields.shape.description.default(""), status: fields.shape.status.default("AUTO") })
   .refine((event) => event.endTime > event.startTime, { path: ["endTime"], message: "The end must be after the start." })
   .refine((event) => !event.endDate || event.endDate >= event.date, { path: ["endDate"], message: "The last day can't be before the first." });
 /** The database compares the times, because only one of them may be sent. */

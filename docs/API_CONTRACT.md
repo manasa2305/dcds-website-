@@ -50,7 +50,9 @@ as `registrationId` or `participantId`.
 `EventInput`: `name`, `date` (`YYYY-MM-DD`), `startTime`, `endTime` (`HH:mm`), `venue`, `capacity`, and optionally `description`, `status`, `endDate`, `eveningFrom`.
 `endDate` is the last day of an event of several days. `null`, or the same as `date`, makes it one day. `eveningFrom` (`HH:mm`, 14:00 if left out) is when its evening attendance begins.
 A day or evening that has attendance can't be removed by changing the dates (422). Moving the event keeps its attendance, which belongs to "day 2" and not to a date.
-`status` is `DRAFT`, `UPCOMING`, `LIVE`, `COMPLETED` or `CANCELLED`. `ACTIVE` is accepted for `LIVE`.
+`status` may be sent as `AUTO`, `DRAFT`, `UPCOMING`, `LIVE`, `COMPLETED` or `CANCELLED`. `ACTIVE` is accepted for `LIVE`. `AUTO`, which it is when left out, follows the date and times:
+upcoming until the start on the first day, live until the end on the last, then completed. The others stay until they are changed. An `Event` always has the `status` of this moment,
+never `AUTO`, and `autoStatus` says whether it follows the times.
 
 There is no `DELETE`. Set the status to `CANCELLED`, so the records survive.
 

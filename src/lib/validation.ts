@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { eventStatusSchema, roleSchema } from "@/types/schemas";
+import { statusChoiceSchema, roleSchema } from "@/types/schemas";
 
 /** What people type into forms, with the messages they see. */
 const text = (label: string, max = 120) => z.string().trim().min(1, `Enter ${label}.`).max(max, `Keep this under ${max} characters.`);
@@ -23,7 +23,7 @@ export const eventForm = z
     eveningFrom: z.string().min(1, "Choose a time.").optional(),
     venue: text("the venue"),
     capacity: whole(1),
-    status: eventStatusSchema,
+    status: statusChoiceSchema,
   })
   .refine((e) => !e.startTime || !e.endTime || e.endTime > e.startTime, { path: ["endTime"], message: "The end must be after the start." })
   .refine((e) => !e.endDate || e.endDate >= e.date, { path: ["endDate"], message: "The last day can't be before the first." })

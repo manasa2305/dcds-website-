@@ -10,7 +10,7 @@ const looks = {
 } as const;
 
 export const statusLabel = (status: EventStatus) => looks[status][1];
-export const statusOptions = (Object.keys(looks) as EventStatus[]).map((status) => [status, looks[status][1]] as const);
+export const statusOptions = [["AUTO", "Automatic, by date and time"], ...(Object.keys(looks) as EventStatus[]).map((status) => [status, looks[status][1]] as const)] as const;
 
 export function EventStatusBadge({ status }: { status: EventStatus }) {
   const [tone, label] = looks[status];

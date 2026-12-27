@@ -143,7 +143,7 @@ function Settings({ eventId, settings: s }: { eventId: string; settings: PortalS
         {(errors) => (
           <div className="space-y-4">
             <Tick name="isPublished" checked={s.isPublished}>Show this event in the participant portal</Tick>
-            <Select label="Status participants see" name="portalStatus" defaultValue={s.portalStatus} options={eventStatuses.map((v) => [v, eventStatusLabel(v)] as const)} error={errors.portalStatus} hint="Change it as the event goes on. Registered participants are notified. A completed or cancelled event always shows as that." className="sm:max-w-sm" />
+            <Select label="Status participants see" name="portalStatus" defaultValue={s.portalStatus} options={[["AUTO", "Automatic, by the dates"], ...eventStatuses.map((v) => [v, eventStatusLabel(v)] as const)]} error={errors.portalStatus} hint="Automatic follows the registration dates below, then the event's own start and end. If you choose another, registered participants are notified. A completed or cancelled event always shows as that." className="sm:max-w-sm" />
           </div>
         )}
       </Part>

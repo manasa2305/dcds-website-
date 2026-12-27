@@ -29,6 +29,8 @@ export const sessionUserSchema = z.object({
 });
 
 export const eventStatusSchema = z.enum(["DRAFT", "UPCOMING", "LIVE", "COMPLETED", "CANCELLED"]);
+/** What an organiser may choose. AUTO leaves it to the date and times. */
+export const statusChoiceSchema = z.enum(["AUTO", ...eventStatusSchema.options]);
 
 export const eventSchema = z.object({
   id,
@@ -43,7 +45,10 @@ export const eventSchema = z.object({
   eveningFrom: clock,
   venue: z.string(),
   capacity: count,
+  /** As it is at this moment. */
   status: eventStatusSchema,
+  /** Whether that follows the date and times, or was chosen by hand. */
+  autoStatus: z.boolean(),
   registeredCount: count,
   presentCount: count,
 });

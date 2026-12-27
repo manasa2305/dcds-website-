@@ -9,6 +9,8 @@ const maybe = <S extends z.ZodType>(schema: S) => schema.nullable();
 const words = maybe(z.string());
 
 export const eventStatuses = ["UPCOMING", "REGISTRATION_OPEN", "REGISTRATION_CLOSED", "PAYMENT_VERIFICATION", "BRIEFING", "LIVE", "PAUSED", "COMPLETED", "CANCELLED"] as const;
+/** What an organiser may choose. AUTO follows the event's times and the registration dates. */
+export const portalStatusChoices = ["AUTO", ...eventStatuses] as const;
 export const paymentStatuses = ["NOT_REQUIRED", "PENDING", "APPROVED", "REJECTED"] as const;
 export const submissionStatuses = ["PENDING", "APPROVED", "REJECTED", "SUPERSEDED"] as const;
 export const categories = ["GENERAL", "IMPORTANT", "REGISTRATION", "PAYMENT", "CTF_UPDATE", "CHALLENGE_UPDATE", "SCHEDULE", "VENUE", "RESULTS", "EMERGENCY"] as const;
@@ -125,7 +127,7 @@ export const dashboardSchema = z.object({
 
 export const portalSettingsSchema = portalEventSchema
   .omit({ id: true, name: true, description: true, eventDate: true, endDate: true, startTime: true, endTime: true, venue: true, currentStatus: true, registrationState: true })
-  .extend({ isPublished: z.boolean(), portalStatus: z.enum(eventStatuses) });
+  .extend({ isPublished: z.boolean(), portalStatus: z.enum(portalStatusChoices) });
 
 export const opsPaymentSchema = submissionSchema.extend({
   registrationId: id, eventId: id, eventName: z.string(), registrationNumber: z.string(), registrationStatus: z.string(), registrationData: registrationDataSchema,
