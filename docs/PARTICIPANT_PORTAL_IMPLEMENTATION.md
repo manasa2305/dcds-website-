@@ -90,7 +90,7 @@ It makes one account for each imported person without one and writes a CSV with 
 | Existing | How the portal uses it |
 | --- | --- |
 | Supabase Auth, `profiles` | Same accounts, with a third role, `PARTICIPANT` |
-| `participants`, `event_registrations`, codes, QR tokens | Same tables, the same pass and the same scanner |
+| `participants`, `event_registrations`, codes | Same tables and the same scanner. The pass is shown only here, and keeps changing |
 | Attendance, goodies, reports, import | Unchanged. The import also takes an optional *team* column |
 | `audit_logs` | Every portal action by an organiser or participant that changes a record |
 | Response envelope, error codes, validation helpers | Same |
@@ -105,6 +105,7 @@ It makes one account for each imported person without one and writes a CSV with 
 | `…0300_portal_security` | Row level security and views |
 | `…0400_portal_functions` | Every change participants and organisers can make |
 | `20261228000100_portal_access` | What anyone can see, accounts from organisers only, first-login password, fees for imported people, team mates, reminders |
+| `20261230000100_event_days_and_live_passes` | The last day moves from the portal's settings to the event itself, and passes that keep changing |
 
 **New tables:** `event_portal_settings`, `payment_submissions`, `announcements`, `announcement_reads`, `event_milestones`, `event_schedule`, `event_resources`, `event_rules`, `notifications`.
 
