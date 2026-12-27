@@ -1,5 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchWithLimit } from "@/lib/api/send";
 import { supabaseKey as key, supabaseUrl as url } from "./config";
 
 export const isSupabaseConfigured = Boolean(url && key);
@@ -12,7 +13,7 @@ let client: SupabaseClient | undefined;
  */
 export function supabase(): SupabaseClient | undefined {
   if (!url || !key) return undefined;
-  return (client ??= createBrowserClient(url, key));
+  return (client ??= createBrowserClient(url, key, { global: { fetch: fetchWithLimit } }));
 }
 
 export async function accessToken(): Promise<string | undefined> {

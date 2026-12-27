@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 import { Providers } from "@/components/ops/layout/Providers";
 import "./ops.css";
 
-const hubot = Hubot_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-hubot" });
-const mona = Mona_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-mona" });
+// Not preloaded: on a slow connection they would hold back the code that shows the page. The text is there in a plain font until they come.
+const hubot = Hubot_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-hubot", preload: false });
+const mona = Mona_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-mona", preload: false });
 
 export const metadata: Metadata = {
   title: { default: "EventOps, DSCS", template: "%s | EventOps, DSCS" },

@@ -188,6 +188,19 @@ describe("handing out accounts", () => {
   });
 });
 
+test("an import finds someone who registered from their own account by the details they gave then", async () => {
+  const who = await participant({ name: "Early Bird" });
+  const event = await open(w.admin);
+  const row = { name: "Early Bird", email: who.email };
+  const mine = await make(w.admin, `/api/events/${event.id}/participants`, participantInput(row));
+  const { data } = await service.from("event_registrations").select("participant_id").eq("id", mine.id).single();
+  assert.ifError((await service.from("event_registrations").update({ registration_data: { name: "Early Bird", email: who.email } }).eq("id", mine.id)).error);
+  assert.ifError((await service.from("participants").update({ full_name: "Changed Since" }).eq("id", data.participant_id)).error);
+  const answer = await w.admin.api("POST", `/api/events/${event.id}/participants/import`, { participants: [participantInput({ ...row, name: " early  BIRD " }), participantInput()] });
+  assert.deepEqual([answer.data.imported, answer.data.skipped.map((r) => [r.row, r.code])], [1, [[1, "DUPLICATE"]]]);
+  assert.ok(answer.data.skipped[0].reason.endsWith(`as ${mine.code}.`));
+});
+
 describe("what anyone can see", () => {
   test("published events and what is released about them, without an account", async () => {
     const event = await open(w.admin, { registrationFee: 100, paymentUpiId: "secret@bank", paymentInstructions: "Secret way to pay", objectives: "Learn" });
