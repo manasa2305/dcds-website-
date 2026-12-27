@@ -2,7 +2,8 @@
 
 import { Eye, Pencil, Trash2 } from "lucide-react";
 import { useMemo } from "react";
-import type { Participant } from "@/types";
+import { isSeveral, sessionsOf } from "@/lib/utils/sessions";
+import type { OpsEvent, Participant } from "@/types";
 import { AttendanceStatus } from "../attendance/AttendanceStatus";
 import { IconButton } from "../ui/Button";
 import { Empty } from "../ui/States";
@@ -10,7 +11,7 @@ import { Table, type Column } from "../ui/Table";
 
 type Act = (participant: Participant) => void;
 
-export function ParticipantTable({ people, onView, onEdit, onDelete }: { people: Participant[]; onView: Act; onEdit?: Act; onDelete?: Act }) {
+export function ParticipantTable({ event, people, onView, onEdit, onDelete }: { event: OpsEvent; people: Participant[]; onView: Act; onEdit?: Act; onDelete?: Act }) {
   const columns = useMemo<Column<Participant>[]>(
     () => [
       { title: "Name", lead: true, sort: (p) => p.name, cell: (p) => <button type="button" onClick={() => onView(p)} className="min-h-8 text-left font-semibold hover:underline max-md:text-lg">{p.name}</button> },
@@ -19,7 +20,7 @@ export function ParticipantTable({ people, onView, onEdit, onDelete }: { people:
       { title: "Email", sort: (p) => p.email, spare: true, cell: (p) => p.email },
       { title: "Phone", spare: true, cell: (p) => <span className="whitespace-nowrap">{p.phone}</span> },
       { title: "College", sort: (p) => p.college, spare: true, cell: (p) => p.college },
-      { title: "Attendance", sort: (p) => (p.attendance ? 0 : 1), cell: (p) => <AttendanceStatus present={Boolean(p.attendance)} /> },
+      { title: "Attendance", sort: (p) => -p.checkIns.length, cell: (p) => <><AttendanceStatus present={Boolean(p.attendance)} />{isSeveral(event) && p.attendance && <span className="ml-2 text-sm whitespace-nowrap text-muted">{p.checkIns.length} of {sessionsOf(event).length}</span>}</> },
       {
         title: "Actions",
         cell: (p) => (
@@ -31,7 +32,7 @@ export function ParticipantTable({ people, onView, onEdit, onDelete }: { people:
         ),
       },
     ],
-    [onView, onEdit, onDelete],
+    [event, onView, onEdit, onDelete],
   );
   return <Table caption="Participants" columns={columns} rows={people} rowKey={(p) => p.id} empty={<Empty title="Nobody matches these filters.">Clear the search or choose another status.</Empty>} />;
 }

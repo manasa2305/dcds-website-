@@ -18,13 +18,13 @@ export function StaffSection() {
   const columns: Column<StaffMember>[] = [
     { title: "Name", lead: true, sort: (m) => m.name, cell: (m) => <span className="font-semibold">{m.name}</span> },
     { title: "Email", sort: (m) => m.email, cell: (m) => m.email },
-    { title: "Role", sort: (m) => m.role, cell: (m) => <Badge tone={m.role === "ADMIN" ? "solid" : "soft"}>{m.role === "ADMIN" ? "Admin" : "Check-in staff"}</Badge> },
+    { title: "Role", sort: (m) => m.role, cell: (m) => <Badge tone={m.role === "ADMIN" ? "solid" : "soft"}>{m.role === "ADMIN" ? "Admin" : "Organiser"}</Badge> },
     { title: "Events", cell: (m) => (m.role === "ADMIN" ? "All events" : events.filter((e) => m.assignedEventIds.includes(e.id)).map((e) => e.name).join(", ") || "None yet") },
     { title: "Actions", cell: (m) => <div className="flex justify-end"><IconButton label={`Edit ${m.name}`} onClick={() => setOpen({ member: m })}><Pencil size={17} /></IconButton></div> },
   ];
   return (
-    <Card title="Staff" note="Who can sign in, and which events they work on" flush action={<Button size="sm" onClick={() => setOpen({})}><Plus size={16} aria-hidden />Add staff member</Button>}>
-      <Loaded query={staff}>{(list) => <Table caption="Staff" columns={columns} rows={list} rowKey={(m) => m.id} empty={<Empty title="There are no staff accounts yet." />} />}</Loaded>
+    <Card title="Organisers" note="Who can sign in, and which events they work on" flush action={<Button size="sm" onClick={() => setOpen({})}><Plus size={16} aria-hidden />Add organiser</Button>}>
+      <Loaded query={staff}>{(list) => <Table caption="Organisers" columns={columns} rows={list} rowKey={(m) => m.id} empty={<Empty title="There are no organiser accounts yet." />} />}</Loaded>
       {open && <StaffForm member={open.member} events={events} onClose={() => setOpen(undefined)} />}
     </Card>
   );

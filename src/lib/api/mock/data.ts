@@ -32,15 +32,15 @@ function random(seed: number) {
 const first = "Aarav Aditi Akash Ananya Arjun Bhavya Charan Deepa Dhruv Divya Farhan Gayatri Harini Ishaan Janani Karthik Kavya Lakshmi Manoj Meera Nikhil Nithya Pooja Pranav Priya Rahul Riya Rohan Sanjana Sneha Surya Tanvi Varun Vidya Vikram Yash Zara Imran Joel Maria".split(" ");
 const last = "Anand Balaji Chandran Das Fernandes George Gupta Iyer Jain Joshi Khan Krishnan Kumar Menon Mehta Nair Patel Pillai Prasad Raj Raman Rao Reddy Shah Sharma Singh Srinivasan Subramanian Thomas Varma".split(" ");
 const colleges = ["Mock College A", "Mock College B", "Mock Institute of Technology", "Mock University"];
-const organisers = ["Demo Admin", "Demo Staff One", "Demo Staff Two"];
+const organisers = ["Demo Admin", "Demo Organiser One", "Demo Organiser Two"];
 
 const pick = <T>(list: readonly T[], at: number) => list[Math.floor(at * list.length)] as T;
 
 const events: StoredEvent[] = [
-  { id: "mock-ctf", name: "Mock CTF Night", description: "Sample event. Jeopardy-style capture the flag for teams of three.", date: today(0), startTime: "09:00", endTime: "18:00", venue: "Sample Auditorium", capacity: 350, status: "LIVE" },
-  { id: "mock-forensics", name: "Mock Forensics Workshop", description: "Sample event. Recovering and reading evidence from a disk image.", date: today(9), startTime: "10:00", endTime: "16:30", venue: "Sample Lab 3", capacity: 200, status: "UPCOMING" },
-  { id: "mock-awareness", name: "Mock Security Awareness Day", description: "Sample event. Talks and clinics on everyday security.", date: today(-24), startTime: "09:30", endTime: "17:00", venue: "Sample Main Hall", capacity: 300, status: "COMPLETED" },
-  { id: "mock-draft", name: "Mock Red Team Meetup", description: "Sample event with nothing in it yet.", date: today(40), startTime: "14:00", endTime: "17:00", venue: "To be decided", capacity: 80, status: "DRAFT" },
+  { id: "mock-ctf", name: "Mock CTF Night", description: "Sample event. Jeopardy-style capture the flag for teams of three.", date: today(0), endDate: null, startTime: "09:00", endTime: "18:00", eveningFrom: "14:00", venue: "Sample Auditorium", capacity: 350, status: "LIVE" },
+  { id: "mock-forensics", name: "Mock Forensics Workshop", description: "Sample event. Recovering and reading evidence from a disk image.", date: today(9), endDate: null, startTime: "10:00", endTime: "16:30", eveningFrom: "14:00", venue: "Sample Lab 3", capacity: 200, status: "UPCOMING" },
+  { id: "mock-awareness", name: "Mock Security Awareness Day", description: "Sample event. Talks and clinics on everyday security.", date: today(-24), endDate: null, startTime: "09:30", endTime: "17:00", eveningFrom: "14:00", venue: "Sample Main Hall", capacity: 300, status: "COMPLETED" },
+  { id: "mock-draft", name: "Mock Red Team Meetup", description: "Sample event with nothing in it yet.", date: today(40), endDate: null, startTime: "14:00", endTime: "17:00", eveningFrom: "14:00", venue: "To be decided", capacity: 80, status: "DRAFT" },
 ];
 
 /** [event, prefix, participants, share present, first check-in] */
@@ -87,9 +87,12 @@ export function createStore(): Store {
         email: `${name.toLowerCase().replace(" ", ".")}.${n}@example.com`,
         phone: `00000 ${String(10000 + n)}`,
         college: pick(colleges, next()),
-        qrToken: `mock-${eventId}-${Math.floor(next() * 2 ** 32).toString(36)}-${n}`,
-        attendance: present ? { checkedInAt: new Date(at).toISOString(), method: next() < 0.75 ? "QR" : "MANUAL", checkedInBy: by } : null,
+        attendance: null, checkIns: [],
       };
+      if (present) {
+        person.attendance = { checkedInAt: new Date(at).toISOString(), method: next() < 0.75 ? "QR" : "MANUAL", checkedInBy: by };
+        person.checkIns = [{ day: 1, slot: "MORNING", ...person.attendance }];
+      }
       store.participants.push(person);
       if (!present) continue;
       goodies.forEach((goodie, i) => {
@@ -113,8 +116,8 @@ export function createStore(): Store {
 
   store.staff = [
     { id: "mock-admin", name: "Demo Admin", email: "admin@example.com", role: "ADMIN", assignedEventIds: [] },
-    { id: "mock-staff-1", name: "Demo Staff One", email: "staff.one@example.com", role: "STAFF", assignedEventIds: ["mock-ctf", "mock-forensics"] },
-    { id: "mock-staff-2", name: "Demo Staff Two", email: "staff.two@example.com", role: "STAFF", assignedEventIds: ["mock-ctf"] },
+    { id: "mock-staff-1", name: "Demo Organiser One", email: "organiser.one@example.com", role: "STAFF", assignedEventIds: ["mock-ctf", "mock-forensics"] },
+    { id: "mock-staff-2", name: "Demo Organiser Two", email: "organiser.two@example.com", role: "STAFF", assignedEventIds: ["mock-ctf"] },
   ];
   return store;
 }

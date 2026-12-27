@@ -1,5 +1,6 @@
 import { indiaDay } from "@/lib/utils/format";
-import type { AttendanceMethod, CheckInResult, Distribution, Goodie, OpsEvent, Participant, ParticipantInput, SessionUser } from "@/types";
+import { currentSession, isSame } from "@/lib/utils/sessions";
+import type { AttendanceMethod, CheckInResult, Distribution, Goodie, OpsEvent, Participant, ParticipantInput, Session, SessionUser } from "@/types";
 import type { EventOpsApi } from "../contract";
 import { ApiError } from "../errors";
 import { createStore, type Store, type StoredEvent, type StoredGoodie } from "./data";
@@ -74,10 +75,12 @@ function log(eventId: string, text: string) {
   (db().activity[eventId] ??= []).unshift({ id: newId(), at: now(), text, by: me().name });
 }
 
-function record(person: Participant, method: AttendanceMethod): CheckInResult {
-  if (person.attendance) return { outcome: "ALREADY_CHECKED_IN", participant: person };
-  person.attendance = { checkedInAt: now(), method, checkedInBy: me().name };
-  return { outcome: "CHECKED_IN", participant: person };
+function record(event: StoredEvent, person: Participant, method: AttendanceMethod, session: Session = currentSession(event)): CheckInResult {
+  if (person.checkIns.some((c) => isSame(c, session))) return { outcome: "ALREADY_CHECKED_IN", session, participant: person };
+  const attendance = { checkedInAt: now(), method, checkedInBy: me().name };
+  person.attendance ??= attendance;
+  person.checkIns.push({ ...session, ...attendance });
+  return { outcome: "CHECKED_IN", session, participant: person };
 }
 
 const sameRegistration = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -92,7 +95,7 @@ function addPerson(event: StoredEvent, input: ParticipantInput): Participant {
   const person: Participant = {
     ...input, id: newId(), eventId: event.id,
     code: `${prefix}-${String(highest + 1).padStart(3, "0")}`,
-    qrToken: `mock-${crypto.randomUUID()}`, attendance: null,
+    attendance: null, checkIns: [],
   };
   db().participants.push(person);
   return person;
@@ -101,7 +104,7 @@ function addPerson(event: StoredEvent, input: ParticipantInput): Participant {
 const records = (eventId: string) =>
   latest(
     peopleIn(eventId).flatMap((p) =>
-      p.attendance ? [{ ...p.attendance, id: `att-${p.id}`, participantId: p.id, participantName: p.name, participantCode: p.code }] : [],
+      p.checkIns.map((c) => ({ ...c, id: `att-${p.id}-${c.day}-${c.slot}`, participantId: p.id, participantName: p.name, participantCode: p.code })),
     ),
     (r) => r.checkedInAt,
   );
@@ -120,7 +123,7 @@ export const mockApi: EventOpsApi = {
   createEvent: (input) =>
     reply(() => {
       admin();
-      const event = { ...input, id: newId() };
+      const event = { eveningFrom: "14:00", ...input, endDate: input.endDate ?? null, id: newId() };
       db().events.push(event);
       log(event.id, "Event created");
       return withCounts(event);
@@ -180,18 +183,16 @@ export const mockApi: EventOpsApi = {
     }),
 
   listAttendance: (id) => reply(() => records(eventOf(id).id)),
-  checkIn: (id, participantId) =>
-    reply(() => {
-      eventOf(id);
-      return record(personOf(id, participantId), "MANUAL");
-    }),
-  scan: (id, token) =>
+  checkIn: (id, participantId, session) =>
+    reply(() => record(eventOf(id), personOf(id, participantId), "MANUAL", session)),
+  /** The demo has no portal to show a pass, so a QR code of someone's participant ID stands in for it. */
+  scan: (id, token, session) =>
     reply((): CheckInResult => {
-      eventOf(id);
-      const person = db().participants.find((p) => p.qrToken === token);
+      const event = eventOf(id);
+      const person = db().participants.find((p) => p.code === token);
       if (!person) return { outcome: "INVALID", reason: "UNKNOWN_CODE" };
       if (person.eventId !== id) return { outcome: "INVALID", reason: "WRONG_EVENT" };
-      return record(person, "QR");
+      return record(event, person, "QR", session);
     }),
 
   listGoodies: (id) => reply(() => goodiesIn(eventOf(id).id)),
@@ -272,7 +273,10 @@ export const mockApi: EventOpsApi = {
       admin();
       eventOf(id);
       const onDay = (at: string) => !filter.date || indiaDay(at) === filter.date;
-      const people = peopleIn(id).map((p) => (p.attendance && onDay(p.attendance.checkedInAt) ? p : { ...p, attendance: null }));
+      const people = peopleIn(id).map((p) => {
+        const checkIns = p.checkIns.filter((c) => onDay(c.checkedInAt));
+        return { ...p, checkIns, attendance: checkIns[0] ?? null };
+      });
       const present = people.filter((p) => p.attendance).length;
       const issued = issuedIn(id).filter((d) => onDay(d.issuedAt) && (!filter.goodieId || d.goodieId === filter.goodieId));
       const byPerson = Map.groupBy(issued, (d) => d.participantId);
@@ -286,7 +290,7 @@ export const mockApi: EventOpsApi = {
           return {
             participantId: p.id, participantCode: p.code, participantName: p.name,
             registrationNumber: p.registrationNumber, college: p.college,
-            present: Boolean(p.attendance), checkedInAt: p.attendance?.checkedInAt ?? null,
+            present: Boolean(p.attendance), checkedInAt: p.attendance?.checkedInAt ?? null, checkIns: p.checkIns,
             goodies, totalQuantity: sum(theirs),
           };
         });

@@ -10,6 +10,8 @@ export type AttendanceRecord = z.infer<typeof s.attendanceRecordSchema>;
 export type Participant = z.infer<typeof s.participantSchema>;
 export type CheckInResult = z.infer<typeof s.checkInResultSchema>;
 export type Goodie = z.infer<typeof s.goodieSchema>;
+export type Session = z.infer<typeof s.sessionSchema>;
+export type CheckIn = z.infer<typeof s.checkInSchema>;
 export type Distribution = z.infer<typeof s.distributionSchema>;
 export type Activity = z.infer<typeof s.activitySchema>;
 export type DashboardStats = z.infer<typeof s.dashboardStatsSchema>;
@@ -19,7 +21,7 @@ export type ImportResult = z.infer<typeof s.importResultSchema>;
 
 /* What the frontend sends. */
 
-export type EventInput = Pick<OpsEvent, "name" | "description" | "date" | "startTime" | "endTime" | "venue" | "capacity" | "status">;
+export type EventInput = Pick<OpsEvent, "name" | "description" | "date" | "startTime" | "endTime" | "venue" | "capacity" | "status"> & Partial<Pick<OpsEvent, "endDate" | "eveningFrom">>;
 export type ParticipantInput = Pick<Participant, "name" | "registrationNumber" | "email" | "phone" | "college">;
 export type GoodieInput = Pick<Goodie, "name" | "description" | "initialStock" | "maxPerParticipant" | "lowStockAt" | "staffCanIssue">;
 /** Stock is changed by adding to it, never by editing the opening figure. */

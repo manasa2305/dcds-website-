@@ -79,7 +79,7 @@ function Manage({ ticket: t }: { ticket: OpsTicketDetail["ticket"] }) {
       <div className="space-y-5">
         <Select label="Status" value={t.status} disabled={change.isPending} onChange={(e) => save({ status: e.target.value })} options={statusOptions} hint="The participant is told when this changes." />
         <Select label="Priority" value={t.priority} disabled={change.isPending} onChange={(e) => save({ priority: e.target.value })} options={options(ticketPriorities)} />
-        {admin ? <Select label="Assigned to" value={t.assignedAgentId ?? ""} disabled={change.isPending} onChange={(e) => save({ assigneeId: e.target.value || null })} options={people} hint="Staff can open every ticket assigned to them." />
+        {admin ? <Select label="Assigned to" value={t.assignedAgentId ?? ""} disabled={change.isPending} onChange={(e) => save({ assigneeId: e.target.value || null })} options={people} hint="Organisers can open every ticket assigned to them." />
         : <div><p className="mb-1.5 font-medium">Assigned to</p><p>{t.assignedAgentName ?? "Nobody"}</p>{(mine || !t.assignedAgentId) && <Button size="sm" variant="secondary" className="mt-3" pending={change.isPending && "Saving"} onClick={() => save({ assigneeId: mine ? null : user.id })}>{mine ? "Give it back" : "Take this ticket"}</Button>}</div>}
         <FormError>{change.error ? messageOf(change.error) : undefined}</FormError>
       </div>

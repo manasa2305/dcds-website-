@@ -21,7 +21,10 @@ export async function getReport(db: SupabaseClient, eventId: string, filter: Rep
   if (filter.goodieId && !goodies.length) throw new Problem("NOT_FOUND", "This item is no longer in the inventory.");
 
   const onDay = (at: string) => !filter.date || indiaDay(at) === filter.date;
-  const people = everyone.map((person) => ({ ...person, attendance: person.attendance && onDay(person.attendance.checkedInAt) ? person.attendance : null }));
+  const people = everyone.map((person) => {
+    const checkIns = person.checkIns.filter((c) => onDay(c.checkedInAt));
+    return { ...person, checkIns, attendance: checkIns.toSorted((a, b) => Date.parse(a.checkedInAt) - Date.parse(b.checkedInAt))[0] ?? null };
+  });
   const present = people.filter((person) => person.attendance).length;
 
   /** participant → goodie → quantity */
@@ -40,7 +43,7 @@ export async function getReport(db: SupabaseClient, eventId: string, filter: Rep
       const received = goodies.flatMap(({ id, name }) => (theirs?.has(id) ? [{ goodieId: id, name, quantity: theirs.get(id) as number }] : []));
       return {
         participantId: person.id, participantCode: person.code, participantName: person.name, registrationNumber: person.registrationNumber, college: person.college,
-        present: Boolean(person.attendance), checkedInAt: person.attendance?.checkedInAt ?? null,
+        present: Boolean(person.attendance), checkedInAt: person.attendance?.checkedInAt ?? null, checkIns: person.checkIns,
         goodies: received, totalQuantity: received.reduce((sum, goodie) => sum + goodie.quantity, 0),
       };
     });

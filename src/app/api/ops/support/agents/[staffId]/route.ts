@@ -5,7 +5,7 @@ import { agentInput } from "@/lib/validations/support";
 
 export const PATCH = route<{ staffId: string }>(async (request, params) => {
   const { db } = await requireAdmin(request);
-  const id = idOf(params.staffId, "staff member");
+  const id = idOf(params.staffId, "organiser");
   await setAgent(db, id, (await bodyOf(request, agentInput)).categoryIds);
   return ok({ id }, "Saved.");
 });

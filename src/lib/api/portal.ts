@@ -21,6 +21,7 @@ export const portalApi = {
   updateMe: (input: object) => request("PATCH", `${portal}/me`, p.profileSchema, input),
   dashboard: () => request("GET", `${portal}/dashboard`, p.dashboardSchema),
   event: (id: string) => request("GET", event(id), p.portalEventSchema),
+  pass: (id: string) => request("GET", event(id, "/pass"), p.passSchema),
   registration: (id: string) => request("GET", event(id, "/registration"), p.registrationSchema.nullable()),
   myEvents: () => request("GET", `${portal}/my-events`, z.array(p.myEventSchema)),
   payment: (id: string) => request("GET", event(id, "/payment"), p.paymentSchema),

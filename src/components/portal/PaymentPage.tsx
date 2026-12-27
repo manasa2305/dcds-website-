@@ -109,7 +109,7 @@ function State({ payment }: { payment: Payment }) {
           latest?.reviewedAt ? ["Checked", formatDateTime(latest.reviewedAt)] : null,
         ]} />
       </div>
-      {registration.qrToken && <ButtonLink href={`/portal/my-events/${registration.eventId}`} className="mt-6">Open my ticket</ButtonLink>}
+      {registration.ticketReady && <ButtonLink href={`/portal/my-events/${registration.eventId}`} className="mt-6">Open my ticket</ButtonLink>}
     </Card>
   );
 }

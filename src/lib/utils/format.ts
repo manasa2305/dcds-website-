@@ -19,6 +19,8 @@ export const indiaDay = (at: string | Date) => isoDay.format(new Date(at));
 export const today = (offset = 0) => indiaDay(new Date(Date.now() + offset * 86_400_000));
 
 export const formatDay = (day: string) => dateLong.format(fromIndia(day, "12:00"));
+/** One day, or "20 January to 21 January 2027". */
+export const formatDays = (first: string, last: string | null) => (last && last !== first ? `${first.slice(0, 4) === last.slice(0, 4) ? formatDayMonth(first) : formatDay(first)} to ${formatDay(last)}` : formatDay(first));
 /** "20 January", and the day of the week. */
 export const formatDayMonth = (day: string) => dayMonth.format(fromIndia(day, "12:00"));
 export const formatWeekday = (day: string) => weekday.format(fromIndia(day, "12:00"));

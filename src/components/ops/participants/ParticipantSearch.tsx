@@ -3,7 +3,8 @@
 import { useDeferredValue, useState } from "react";
 import { useParticipants } from "@/lib/hooks/queries";
 import { matchParticipants } from "@/lib/utils/search";
-import type { Participant } from "@/types";
+import { isSame } from "@/lib/utils/sessions";
+import type { Participant, Session } from "@/types";
 import { AttendanceStatus } from "../attendance/AttendanceStatus";
 import { SearchInput } from "../ui/Input";
 import { Empty, Loaded } from "../ui/States";
@@ -11,7 +12,7 @@ import { Empty, Loaded } from "../ui/States";
 const SHOWN = 7;
 
 /** Finds one person at a desk. The list is already on the device, so answers appear while typing. */
-export function ParticipantSearch({ eventId, onSelect }: { eventId: string; onSelect: (participant: Participant) => void }) {
+export function ParticipantSearch({ eventId, session, onSelect }: { eventId: string; /** Show who is present then, instead of who came at all. */ session?: Session; onSelect: (participant: Participant) => void }) {
   const people = useParticipants(eventId);
   const [text, setText] = useState("");
   const query = useDeferredValue(text.trim());
@@ -42,7 +43,7 @@ export function ParticipantSearch({ eventId, onSelect }: { eventId: string; onSe
                       <span className="block truncate font-medium">{p.name}</span>
                       <span className="block truncate text-sm text-muted">{p.code}, {p.registrationNumber}</span>
                     </span>
-                    <AttendanceStatus present={Boolean(p.attendance)} />
+                    <AttendanceStatus present={session ? p.checkIns.some((c) => isSame(c, session)) : Boolean(p.attendance)} />
                   </button>
                 </li>
               ))}

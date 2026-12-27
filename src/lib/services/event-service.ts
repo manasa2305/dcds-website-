@@ -5,12 +5,12 @@ import type { OpsEvent } from "@/types";
 import { call, read, readAll } from "./database";
 
 type EventRow = {
-  id: string; name: string; description: string; event_date: string; start_time: string; end_time: string; venue: string; capacity: number;
+  id: string; name: string; description: string; event_date: string; start_time: string; end_time: string; venue: string; capacity: number; end_date: string | null; evening_from: string;
   status: "DRAFT" | "UPCOMING" | "ACTIVE" | "COMPLETED" | "CANCELLED"; registered_count: number; present_count: number;
 };
 
 const toEvent = (row: EventRow): OpsEvent => ({
-  id: row.id, name: row.name, description: row.description, date: row.event_date,
+  id: row.id, name: row.name, description: row.description, date: row.event_date, endDate: row.end_date, eveningFrom: row.evening_from.slice(0, 5),
   startTime: row.start_time.slice(0, 5), endTime: row.end_time.slice(0, 5),
   venue: row.venue, capacity: row.capacity, status: row.status === "ACTIVE" ? "LIVE" : row.status,
   registeredCount: row.registered_count, presentCount: row.present_count,

@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { useEvent } from "@/lib/hooks/queries";
 import { selectEvent } from "@/lib/hooks/useCurrentEvent";
 import { can } from "@/lib/permissions";
-import { formatClock, formatDay, percent } from "@/lib/utils/format";
+import { isSeveral } from "@/lib/utils/sessions";
+import { formatClock, formatDays, percent } from "@/lib/utils/format";
 import { StatStrip } from "../dashboard/StatCard";
 import { useUser } from "../layout/OpsShell";
 import { Button } from "../ui/Button";
@@ -55,8 +56,9 @@ export function EventDetails({ eventId }: { eventId: string }) {
             {event.description && <p className="mb-5 max-w-[60ch]">{event.description}</p>}
             <dl className="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2.5">
               {[
-                ["Date", formatDay(event.date)],
-                ["Time", `${formatClock(event.startTime)} to ${formatClock(event.endTime)}`],
+                ["Date", formatDays(event.date, event.endDate)],
+                ["Time", `${formatClock(event.startTime)} to ${formatClock(event.endTime)}${isSeveral(event) ? " each day" : ""}`],
+                ...(isSeveral(event) ? [["Attendance", `Every morning, and every evening from ${formatClock(event.eveningFrom)}`]] : []),
                 ["Venue", event.venue],
                 ["Capacity", String(event.capacity)],
               ].map(([term, value]) => <div key={term} className="contents"><dt className="text-muted">{term}</dt><dd>{value}</dd></div>)}

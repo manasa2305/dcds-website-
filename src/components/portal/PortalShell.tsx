@@ -101,11 +101,13 @@ function Header() {
 
 /** For people who aren't signed in as a participant. */
 function VisitorHeader({ signedIn }: { signedIn: boolean | undefined }) {
+  // From the page of an event, logging in goes on to their own page about it.
+  const event = /^\/portal\/events\/([\w-]+)$/.exec(usePathname())?.[1];
   return (
     <header className="sticky top-0 z-20 bg-obsidian text-white">
       <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-8">
         <Link href="/" aria-label="DSCS Events, all events"><PortalLogo /></Link>
-        {signedIn ? <ButtonLink href="/portal/dashboard" variant="inverse">My account</ButtonLink> : <ButtonLink href="/portal/login" variant="inverse">Log in</ButtonLink>}
+        {signedIn ? <ButtonLink href="/portal/dashboard" variant="inverse">My account</ButtonLink> : <ButtonLink href={event ? `/portal/login?next=/portal/my-events/${event}` : "/portal/login"} variant="inverse">Log in</ButtonLink>}
       </div>
     </header>
   );

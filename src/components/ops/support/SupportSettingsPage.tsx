@@ -138,9 +138,9 @@ function Agents() {
   const categories = useSupportCategories().data ?? [];
   const [open, setOpen] = useState<SupportAgent>();
   return (
-    <Card title="Support agents" note="Admins handle every ticket. Staff handle the categories you give them." flush>
+    <Card title="Support agents" note="Admins handle every ticket. Organisers handle the categories you give them." flush>
       <Loaded query={query}>
-        {(people) => <Table caption="Support agents" rows={people.filter((a) => a.role === "STAFF")} rowKey={(a) => a.id} empty={<Empty title="There are no staff accounts yet.">Add them under Settings.</Empty>} columns={[
+        {(people) => <Table caption="Support agents" rows={people.filter((a) => a.role === "STAFF")} rowKey={(a) => a.id} empty={<Empty title="There are no organiser accounts yet.">Add them under Settings.</Empty>} columns={[
           { title: "Name", lead: true, cell: (a) => <><span className="font-semibold">{a.name}</span><span className="block text-sm text-muted [overflow-wrap:anywhere]">{a.email}</span></> },
           { title: "Handles", cell: (a) => categories.filter((c) => a.categoryIds.includes(c.id)).map((c) => c.name).join(", ") || <span className="text-muted">Only tickets assigned to them</span> },
           { title: "Actions", cell: (a) => <div className="flex justify-end"><Button size="sm" variant="secondary" onClick={() => setOpen(a)}>Change<span className="sr-only"> what {a.name} handles</span></Button></div> },

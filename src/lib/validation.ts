@@ -16,13 +16,18 @@ export const eventForm = z
     name: text("a name for the event"),
     description: z.string().trim().max(600, "Keep this under 600 characters."),
     date: z.iso.date("Choose a date."),
+    endDate: z.union([z.literal("").transform(() => null), z.iso.date("Choose a date.")]),
     startTime: z.string().min(1, "Choose a start time."),
     endTime: z.string().min(1, "Choose an end time."),
+    /** Only asked for when there are several days. */
+    eveningFrom: z.string().min(1, "Choose a time.").optional(),
     venue: text("the venue"),
     capacity: whole(1),
     status: eventStatusSchema,
   })
-  .refine((e) => !e.startTime || !e.endTime || e.endTime > e.startTime, { path: ["endTime"], message: "The end must be after the start." });
+  .refine((e) => !e.startTime || !e.endTime || e.endTime > e.startTime, { path: ["endTime"], message: "The end must be after the start." })
+  .refine((e) => !e.endDate || e.endDate >= e.date, { path: ["endDate"], message: "The last day can't be before the first." })
+  .refine((e) => !e.eveningFrom || e.eveningFrom > e.startTime, { path: ["eveningFrom"], message: "This must be after the event starts." });
 
 export const participantForm = z.object({
   name: text("the participant's name"),

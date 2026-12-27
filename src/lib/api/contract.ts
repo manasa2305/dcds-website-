@@ -14,6 +14,7 @@ import type {
   ParticipantInput,
   Report,
   ReportFilter,
+  Session,
   SessionUser,
   StaffInput,
   StaffMember,
@@ -38,10 +39,10 @@ export interface EventOpsApi {
   importParticipants(eventId: string, rows: ParticipantInput[]): Promise<ImportResult>;
 
   listAttendance(eventId: string): Promise<AttendanceRecord[]>;
-  /** Recorded as MANUAL. */
-  checkIn(eventId: string, participantId: string): Promise<CheckInResult>;
+  /** Recorded as MANUAL. Without a session, for the one it is time for. */
+  checkIn(eventId: string, participantId: string, session?: Session): Promise<CheckInResult>;
   /** Recorded as QR. `token` is the scanned text, unchanged. */
-  scan(eventId: string, token: string): Promise<CheckInResult>;
+  scan(eventId: string, token: string, session?: Session): Promise<CheckInResult>;
 
   listGoodies(eventId: string): Promise<Goodie[]>;
   createGoodie(eventId: string, input: GoodieInput): Promise<Goodie>;

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatClock, formatDay, formatNumber, percent } from "@/lib/utils/format";
+import { formatClock, formatDays, formatNumber, percent } from "@/lib/utils/format";
 import type { OpsEvent } from "@/types";
 import { EventStatusBadge } from "./EventStatusBadge";
 
@@ -13,7 +13,7 @@ export function EventCard({ event }: { event: OpsEvent }) {
         </h2>
         <EventStatusBadge status={event.status} />
       </div>
-      <p className="mt-3">{formatDay(event.date)}, {formatClock(event.startTime)} to {formatClock(event.endTime)}</p>
+      <p className="mt-3">{formatDays(event.date, event.endDate)}, {formatClock(event.startTime)} to {formatClock(event.endTime)}</p>
       <p className="text-muted">{event.venue}</p>
       <div className="mt-auto pt-7">
         <div className="h-1.5 overflow-hidden rounded-full bg-wash" aria-hidden><div className="h-full bg-obsidian" style={{ width: `${full}%` }} /></div>

@@ -27,7 +27,7 @@ function DemoSignIn() {
       <p className="mb-5 text-muted">There are no real accounts in the demo. Choose whose view to see.</p>
       <div className="grid gap-3">
         <Button size="lg" onClick={() => signInToDemo("mock-admin")}>Continue as an admin</Button>
-        <Button size="lg" variant="secondary" onClick={() => signInToDemo("mock-staff-1")}>Continue as check-in staff</Button>
+        <Button size="lg" variant="secondary" onClick={() => signInToDemo("mock-staff-1")}>Continue as an organiser</Button>
       </div>
     </div>
   );

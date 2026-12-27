@@ -21,6 +21,8 @@ export const useDashboard = () => useQuery({ queryKey: own("dashboard"), queryFn
 export const usePortalEvent = (id: string) => useQuery({ queryKey: own("event", id), queryFn: () => api.event(id), refetchInterval: 2 * soon });
 export const useMyEvents = (wanted = true) => useQuery({ queryKey: own("my-events"), queryFn: api.myEvents, enabled: enabled && wanted });
 export const usePayment = (id: string) => useQuery({ queryKey: own("event", id, "payment"), queryFn: () => api.payment(id), refetchInterval: soon });
+/** Asked for again whenever the last one is about to run out, while the page is on screen. Never kept. */
+export const usePass = (id: string) => useQuery({ queryKey: own("pass", id), queryFn: () => api.pass(id), refetchInterval: (query) => query.state.data ? query.state.data.refreshInMs + 150 : 3000, refetchOnWindowFocus: "always", staleTime: 0, gcTime: 0 });
 export const useMilestones = (id: string) => useQuery({ queryKey: own("event", id, "milestones"), queryFn: () => api.milestones(id), refetchInterval: 2 * soon });
 export const useSchedule = (id: string) => useQuery({ queryKey: own("event", id, "schedule"), queryFn: () => api.schedule(id), refetchInterval: 2 * soon });
 export const useResources = (id: string) => useQuery({ queryKey: own("event", id, "resources"), queryFn: () => api.resources(id) });

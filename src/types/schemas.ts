@@ -35,8 +35,12 @@ export const eventSchema = z.object({
   name: z.string(),
   description: z.string(),
   date: day,
+  /** Null when it takes one day. */
+  endDate: day.nullable(),
   startTime: clock,
   endTime: clock,
+  /** At an event of several days, when evening attendance begins. */
+  eveningFrom: clock,
   venue: z.string(),
   capacity: count,
   status: eventStatusSchema,
@@ -53,6 +57,13 @@ export const attendanceSchema = z.object({
   checkedInBy: z.string(),
 });
 
+/**
+ * Which attendance: an event of one day has one, day 1 and MORNING whatever the time. A longer
+ * one has a morning and an evening on each day. Days are counted, so moving an event keeps them.
+ */
+export const sessionSchema = z.object({ day: z.number().int().positive(), slot: z.enum(["MORNING", "EVENING"]) });
+export const checkInSchema = attendanceSchema.extend(sessionSchema.shape);
+
 export const participantSchema = z.object({
   id,
   eventId: id,
@@ -63,15 +74,15 @@ export const participantSchema = z.object({
   email: z.string(),
   phone: z.string(),
   college: z.string(),
-  /** Unguessable text held by the QR pass. The scanner sends it back unchanged. */
-  qrToken: z.string(),
-  /** Null until the participant is checked in. */
+  /** The first check-in. Null until there is one. */
   attendance: attendanceSchema.nullable(),
+  /** All of them, in the order of the event. */
+  checkIns: z.array(checkInSchema),
   /** What they entered when registering in the portal: team, answers and so on. */
   details: z.array(z.object({ label: z.string(), value: z.string() })).optional(),
 });
 
-export const attendanceRecordSchema = attendanceSchema.extend({
+export const attendanceRecordSchema = checkInSchema.extend({
   id,
   participantId: id,
   participantName: z.string(),
@@ -80,9 +91,9 @@ export const attendanceRecordSchema = attendanceSchema.extend({
 
 /** Not finding a person is an ordinary outcome at a door, so it is a result and not an HTTP error. */
 export const checkInResultSchema = z.discriminatedUnion("outcome", [
-  z.object({ outcome: z.literal("CHECKED_IN"), participant: participantSchema }),
-  z.object({ outcome: z.literal("ALREADY_CHECKED_IN"), participant: participantSchema }),
-  z.object({ outcome: z.literal("INVALID"), reason: z.enum(["UNKNOWN_CODE", "WRONG_EVENT"]) }),
+  z.object({ outcome: z.literal("CHECKED_IN"), session: sessionSchema, participant: participantSchema }),
+  z.object({ outcome: z.literal("ALREADY_CHECKED_IN"), session: sessionSchema, participant: participantSchema }),
+  z.object({ outcome: z.literal("INVALID"), reason: z.enum(["UNKNOWN_CODE", "WRONG_EVENT", "EXPIRED_CODE"]) }),
 ]);
 
 export const goodieSchema = z.object({
@@ -154,6 +165,7 @@ export const reportSchema = z.object({
       college: z.string(),
       present: z.boolean(),
       checkedInAt: instant.nullable(),
+      checkIns: z.array(checkInSchema),
       goodies: z.array(z.object({ goodieId: id, name: z.string(), quantity: count })),
       totalQuantity: count,
     }),

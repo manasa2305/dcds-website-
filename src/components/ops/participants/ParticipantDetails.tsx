@@ -3,22 +3,24 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { useDistributions } from "@/lib/hooks/queries";
 import { formatDateTime } from "@/lib/utils/format";
-import type { Participant } from "@/types";
-import { AttendanceStatus, methodLabel } from "../attendance/AttendanceStatus";
+import { isSeveral, sessionsOf } from "@/lib/utils/sessions";
+import type { OpsEvent, Participant } from "@/types";
+import { AttendanceStatus, methodLabel, SessionList } from "../attendance/AttendanceStatus";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import { Loaded } from "../ui/States";
-import { QRPass } from "./QRPass";
 
-export function ParticipantDetails({ participant: p, onClose, onEdit, onDelete }: {
+export function ParticipantDetails({ participant: p, event, onClose, onEdit, onDelete }: {
   participant: Participant;
+  event: OpsEvent;
   onClose: () => void;
   /** Given only to people who may change participants. */
   onEdit?: () => void;
   onDelete?: () => void;
 }) {
   const distributions = useDistributions(p.eventId);
+  const several = isSeveral(event);
   const heading = "mb-3 text-lg font-semibold";
   return (
     <Modal title="Participant" onClose={onClose} side>
@@ -27,7 +29,7 @@ export function ParticipantDetails({ participant: p, onClose, onEdit, onDelete }
           <h3 className="display text-3xl">{p.name}</h3>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <AttendanceStatus present={Boolean(p.attendance)} />
-            {p.attendance && <span className="text-sm text-muted">{formatDateTime(p.attendance.checkedInAt)}, {methodLabel[p.attendance.method]}, by {p.attendance.checkedInBy}</span>}
+            {p.attendance && !several && <span className="text-sm text-muted">{formatDateTime(p.attendance.checkedInAt)}, {methodLabel[p.attendance.method]}, by {p.attendance.checkedInBy}</span>}
           </div>
         </div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 [overflow-wrap:anywhere]">
@@ -35,10 +37,12 @@ export function ParticipantDetails({ participant: p, onClose, onEdit, onDelete }
             <div key={term} className="contents"><dt className="text-muted">{term}</dt><dd>{value}</dd></div>
           ))}
         </dl>
-        <section>
-          <h3 className={heading}>QR pass</h3>
-          <QRPass participant={p} />
-        </section>
+        {several && (
+          <section>
+            <h3 className={heading}>Attendance</h3>
+            <SessionList sessions={sessionsOf(event)} checkIns={p.checkIns} />
+          </section>
+        )}
         <Loaded query={distributions} rows={3}>
           {(all) => {
             const theirs = all.filter((d) => d.participantId === p.id);

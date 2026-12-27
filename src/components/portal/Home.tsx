@@ -42,7 +42,7 @@ export function MyEventCard({ item }: { item: MyEvent }) {
         </div>
         <div className="mt-auto">
           <Progress {...progress} />
-          {(pay || (registration.qrToken && !over(item))) && (
+          {(pay || (registration.ticketReady && !over(item))) && (
             <div className="relative mt-5 flex w-fit flex-wrap gap-3">
               {pay ? <ButtonLink size="sm" href={`/portal/events/${event.id}/payment`}>{registration.paymentStatus === "REJECTED" ? "Send a new receipt" : "Send payment receipt"}</ButtonLink>
               : <ButtonLink size="sm" href={`/portal/my-events/${event.id}#ticket`}><TicketIcon size={16} aria-hidden />Open ticket</ButtonLink>}
@@ -77,7 +77,7 @@ function NextEvent({ item }: { item: MyEvent }) {
         <p className="mt-4">{formatWeekday(event.eventDate)}, {eventDates(event)}, {eventTimes(event)}</p>
         <p className="text-silver">{event.venue}</p>
         <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4 md:mt-auto md:pt-7">
-          <ButtonLink variant="inverse" href={`/portal/my-events/${event.id}${registration.qrToken ? "#ticket" : ""}`}>{registration.qrToken ? <><TicketIcon size={18} aria-hidden />Open ticket</> : "Open event"}</ButtonLink>
+          <ButtonLink variant="inverse" href={`/portal/my-events/${event.id}${registration.ticketReady ? "#ticket" : ""}`}>{registration.ticketReady ? <><TicketIcon size={18} aria-hidden />Open ticket</> : "Open event"}</ButtonLink>
           <Link href={`/portal/schedule/${event.id}`} className="link">Schedule</Link>
         </div>
       </div>
@@ -135,7 +135,7 @@ export function DashboardScreen() {
                 </ul>
               </nav>
               <StatStrip stats={[
-                { label: "Registered events", value: active.length }, { label: "Upcoming events", value: current.length }, { label: "Tickets ready", value: current.filter((e) => e.registration.qrToken).length },
+                { label: "Registered events", value: active.length }, { label: "Upcoming events", value: current.length }, { label: "Tickets ready", value: current.filter((e) => e.registration.ticketReady).length },
                 { label: "Payments pending verification", value: active.filter((e) => e.registration.paymentStatus === "PENDING" && e.receipt).length },
               ]} />
               <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">

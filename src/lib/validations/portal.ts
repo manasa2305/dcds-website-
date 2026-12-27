@@ -83,7 +83,6 @@ const registrationField = z.object({
 export const settingsUpdate = z.object({
   isPublished: z.boolean(),
   portalStatus: choice(p.eventStatuses),
-  endDate: optional(z.iso.date("Choose a date.")),
   bannerUrl: optional(secureUrl),
   objectives: optional(longText(3000)), eligibility: optional(longText(3000)), eventFormat: optional(longText(3000)), organisingTeam: optional(longText(3000)),
   links: z.array(z.object({ label: text("a name for the link", 80), url: secureUrl })).max(20),

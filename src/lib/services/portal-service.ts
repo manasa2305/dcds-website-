@@ -32,6 +32,8 @@ export async function getRegistration(db: SupabaseClient, eventId: string): Prom
   return rows ? p.registrationSchema.parse(camel(rows)) : null;
 }
 
+export const getPass = (db: SupabaseClient, eventId: string) => call<p.Pass>(db, "my_pass", { p_event_id: eventId });
+
 export async function requireRegistration(db: SupabaseClient, eventId: string): Promise<p.Registration> {
   const registration = await getRegistration(db, eventId);
   if (!registration) throw new Problem("NOT_FOUND", "You aren't registered for this event.");

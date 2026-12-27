@@ -24,7 +24,7 @@ function Fields({ goodie: g, form: { errors, failure, pending, formProps }, onCl
           <Input label="Warn when this many are left" name="lowStockAt" inputMode="numeric" defaultValue={g?.lowStockAt ?? 10} error={errors.lowStockAt} />
           <label className="flex min-h-11 items-center gap-3 sm:col-span-2">
             <input type="checkbox" name="staffCanIssue" defaultChecked={g?.staffCanIssue ?? true} className="size-5 accent-obsidian" />
-            Check-in staff can hand this out
+            Organisers can hand this out
           </label>
         </div>
         <FormError>{failure}</FormError>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useSaveEvent } from "@/lib/hooks/mutations";
 import { useForm } from "@/lib/hooks/useForm";
 import { eventForm } from "@/lib/validation";
@@ -13,6 +14,9 @@ import { statusOptions } from "./EventStatusBadge";
 
 /** Creates an event, or changes the one given. */
 export function EventForm({ event, onClose }: { event?: OpsEvent; onClose: () => void }) {
+  const [first, setFirst] = useState(event?.date ?? "");
+  const [last, setLast] = useState(event?.endDate ?? "");
+  const several = last > first;
   const save = useSaveEvent(event?.id);
   const toast = useToast();
   const { errors, failure, pending, formProps } = useForm(eventForm, async (values) => {
@@ -26,9 +30,12 @@ export function EventForm({ event, onClose }: { event?: OpsEvent; onClose: () =>
         <div className="grid gap-5 sm:grid-cols-6">
           <Input className="sm:col-span-6" label="Name" name="name" defaultValue={event?.name} error={errors.name} />
           <Textarea className="sm:col-span-6" label="Description (optional)" name="description" defaultValue={event?.description} error={errors.description} />
-          <Input className="sm:col-span-2" label="Date" type="date" name="date" defaultValue={event?.date} error={errors.date} />
-          <Input className="sm:col-span-2" label="Starts" type="time" name="startTime" defaultValue={event?.startTime} error={errors.startTime} />
-          <Input className="sm:col-span-2" label="Ends" type="time" name="endTime" defaultValue={event?.endTime} error={errors.endTime} />
+          <Input className="sm:col-span-3" label="First day" type="date" name="date" value={first} onChange={(e) => setFirst(e.target.value)} error={errors.date} />
+          <Input className="sm:col-span-3" label="Last day (optional)" type="date" name="endDate" value={last} min={first || undefined} onChange={(e) => setLast(e.target.value)} error={errors.endDate} hint="Leave empty if it takes one day." />
+          <Input className="sm:col-span-2" label={several ? "Starts each day" : "Starts"} type="time" name="startTime" defaultValue={event?.startTime} error={errors.startTime} />
+          <Input className="sm:col-span-2" label={several ? "Ends each day" : "Ends"} type="time" name="endTime" defaultValue={event?.endTime} error={errors.endTime} />
+          {several && <Input className="sm:col-span-2" label="Evening from" type="time" name="eveningFrom" defaultValue={event?.eveningFrom ?? "14:00"} error={errors.eveningFrom} />}
+          {several && <p className="text-sm text-muted sm:col-span-6">Attendance is taken twice a day: once in the morning, and again from the evening time.</p>}
           <Input className="sm:col-span-6" label="Venue" name="venue" defaultValue={event?.venue} error={errors.venue} />
           <Input className="sm:col-span-3" label="Registration capacity" name="capacity" inputMode="numeric" defaultValue={event?.capacity} error={errors.capacity} />
           <Select className="sm:col-span-3" label="Status" name="status" defaultValue={event?.status ?? "DRAFT"} options={statusOptions} error={errors.status} />

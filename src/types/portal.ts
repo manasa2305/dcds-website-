@@ -59,11 +59,16 @@ export const registrationSchema = z.object({
   id, eventId: id, code: z.string(), registrationNumber: z.string(),
   registrationStatus: z.enum(["PENDING", "CONFIRMED", "CANCELLED"]), paymentStatus: z.enum(paymentStatuses), amountDue: z.number(),
   registrationData: registrationDataSchema, submittedAt: maybe(instant), approvedAt: maybe(instant), createdAt: instant,
-  /** Only once the registration is confirmed and nothing is left to pay. */
-  qrToken: words, fullName: z.string(), checkedInAt: maybe(instant),
+  /** Once the registration is confirmed and nothing is left to pay. The code itself is asked for apart, because it keeps changing. */
+  ticketReady: z.boolean(), fullName: z.string(),
+  /** The first time. `checkIns` has each morning and evening of a longer event. */
+  checkedInAt: maybe(instant), checkIns: z.array(z.object({ day: count, slot: z.enum(["MORNING", "EVENING"]), checkedInAt: instant })),
   /** Names of the others whom the organisers put in the same team. */
   teamMates: z.array(z.string()),
 });
+
+/** Good for `validForMs`, but there is a new one after `refreshInMs`. Both count from the answer, because a phone's clock may be wrong. */
+export const passSchema = z.object({ code: z.string(), refreshInMs: count, validForMs: count });
 
 export const submissionSchema = z.object({
   id, amount: z.number(), paymentReference: words, receiptName: z.string(), receiptType: z.string(), receiptSize: count,
@@ -119,7 +124,7 @@ export const dashboardSchema = z.object({
 /* For organisers */
 
 export const portalSettingsSchema = portalEventSchema
-  .omit({ id: true, name: true, description: true, eventDate: true, startTime: true, endTime: true, venue: true, currentStatus: true, registrationState: true })
+  .omit({ id: true, name: true, description: true, eventDate: true, endDate: true, startTime: true, endTime: true, venue: true, currentStatus: true, registrationState: true })
   .extend({ isPublished: z.boolean(), portalStatus: z.enum(eventStatuses) });
 
 export const opsPaymentSchema = submissionSchema.extend({
@@ -163,6 +168,7 @@ export type PublicEventPage = z.infer<typeof publicEventPageSchema>;
 export type PublicAnnouncement = z.infer<typeof publicAnnouncementSchema>;
 export type PortalEventStatus = PortalEvent["currentStatus"];
 export type RegistrationField = z.infer<typeof fieldSchema>;
+export type Pass = z.infer<typeof passSchema>;
 export type Registration = z.infer<typeof registrationSchema>;
 export type Submission = z.infer<typeof submissionSchema>;
 export type Payment = z.infer<typeof paymentSchema>;

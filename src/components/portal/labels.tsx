@@ -48,10 +48,10 @@ export const needsPayment = ({ registration, receipt }: Pick<MyEvent, "registrat
 /** Whether the pass can be used, which the server decides: it sends the code only when it can. */
 export function ticketState({ event, registration: r }: Pick<MyEvent, "event" | "registration">) {
   if (r.registrationStatus === "CANCELLED") return ["outline", "Cancelled"] as const;
-  if (r.checkedInAt) return ["soft", "Checked in"] as const;
+  if (r.checkedInAt && !(event.endDate && event.endDate !== event.eventDate)) return ["soft", "Checked in"] as const;
   if (event.currentStatus === "CANCELLED") return ["outline", "Event cancelled"] as const;
   if (event.currentStatus === "COMPLETED") return ["soft", "Event over"] as const;
-  return r.qrToken ? (["solid", "Ticket ready"] as const) : (["strong", "Ticket waits for payment"] as const);
+  return r.ticketReady ? (["solid", "Ticket ready"] as const) : (["strong", "Ticket waits for payment"] as const);
 }
 
 /** "CHALLENGE_UPDATE" to "Challenge update", for lists of plain choices. */

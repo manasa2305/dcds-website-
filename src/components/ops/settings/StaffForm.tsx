@@ -12,7 +12,7 @@ import { Modal, ModalActions } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { useToast } from "../ui/Toast";
 
-export const roleOptions = [["STAFF", "Check-in staff"], ["ADMIN", "Admin"]] as const;
+export const roleOptions = [["STAFF", "Organiser"], ["ADMIN", "Admin"]] as const;
 
 export function StaffForm({ member, events, onClose }: { member?: StaffMember; events: OpsEvent[]; onClose: () => void }) {
   const save = useSaveStaff(member?.id);
@@ -26,7 +26,7 @@ export function StaffForm({ member, events, onClose }: { member?: StaffMember; e
     onClose();
   });
   return (
-    <Modal title={member ? `Edit ${member.name}` : "Add staff member"} onClose={onClose} busy={pending}>
+    <Modal title={member ? `Edit ${member.name}` : "Add organiser"} onClose={onClose} busy={pending}>
       <form {...formProps}>
         <div className="space-y-5">
           <Input label="Name" name="name" autoComplete="off" defaultValue={member?.name} error={errors.name} />
@@ -58,7 +58,7 @@ export function StaffForm({ member, events, onClose }: { member?: StaffMember; e
         <FormError>{failure}</FormError>
         <ModalActions>
           <Button variant="secondary" onClick={onClose} disabled={pending}>Cancel</Button>
-          <Button type="submit" pending={pending && "Saving"}>{member ? "Save changes" : "Add staff member"}</Button>
+          <Button type="submit" pending={pending && "Saving"}>{member ? "Save changes" : "Add organiser"}</Button>
         </ModalActions>
       </form>
     </Modal>

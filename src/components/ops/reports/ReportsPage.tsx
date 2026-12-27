@@ -18,11 +18,11 @@ export function ReportsPage({ event }: { event: OpsEvent }) {
   return (
     <>
       <PageHeader title="Reports" lead="Attendance figures follow the event and date. Goodies issued and the list follow every filter.">
-        <Button disabled={!report.data?.rows.length} onClick={() => report.data && exportReport(event.name, report.data)}><Download size={18} aria-hidden />Export CSV</Button>
+        <Button disabled={!report.data?.rows.length} onClick={() => report.data && exportReport(event, report.data)}><Download size={18} aria-hidden />Export CSV</Button>
       </PageHeader>
       <div className="space-y-4">
         <ReportFilters event={event} goodies={goodies.data ?? []} filter={filter} onChange={setFilter} />
-        {report.data ? <ReportSummary report={report.data} /> : <Card><Loaded query={report}>{() => null}</Loaded></Card>}
+        {report.data ? <ReportSummary event={event} report={report.data} /> : <Card><Loaded query={report}>{() => null}</Loaded></Card>}
       </div>
     </>
   );

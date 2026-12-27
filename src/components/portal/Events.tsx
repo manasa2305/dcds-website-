@@ -94,7 +94,6 @@ function Welcome() {
       <div className="relative">
         <h1 className="display max-w-[12ch] text-[clamp(2.4rem,6vw,4.75rem)]">See what&apos;s on at DSCS.</h1>
         <p className="mt-5 max-w-[46ch] text-lg text-silver">CTFs, workshops and talks by the Department Society of Cyber Security at VIT Chennai. Already registered? Log in for your ticket and updates.</p>
-        <ButtonLink href="/portal/login" variant="inverse" size="lg" className="mt-8">Log in</ButtonLink>
       </div>
     </section>
   );
@@ -189,8 +188,7 @@ function Taking({ event }: { event: PublicEvent }) {
     <Card title="Registration">
       <p className="-mt-2">Registration is on VIT&apos;s official site, not here.{event.registrationState === "OPEN" && event.registrationClosesAt && <> It closes on {formatDateTime(event.registrationClosesAt)}.</>}</p>
       {viewer ? <p className="mt-3 text-muted">Your account has no registration for this event. If you did register, ask the organisers.</p>
-      : <><p className="mt-3 text-muted">Already registered? The organisers email you a login. Your ticket, schedule and updates are behind it.</p>
-        <ButtonLink href={`/portal/login?next=${encodeURIComponent(`/portal/my-events/${event.id}`)}`} className="mt-5">Log in</ButtonLink></>}
+      : <p className="mt-3 text-muted">Already registered? The organisers email you a login. Your ticket, schedule and updates are behind it.</p>}
     </Card>
   );
 }
