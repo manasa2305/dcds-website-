@@ -4,9 +4,10 @@ import { Problem } from "@/lib/utils/errors";
 import { supabaseUrl } from "./config";
 
 /**
- * The service-role key ignores every security policy, so it is used for two things only:
- * managing sign-in accounts and who they belong to, after requireAdmin, and putting a receipt that has been checked
- * into its owner's folder, after requireParticipant. Never for reading or writing records.
+ * The service-role key ignores every security policy, so it is used for three things only:
+ * managing sign-in accounts and who they belong to, after requireAdmin; storing a receipt or a support file that has been
+ * checked, after finding that the caller may add it; and taking waiting support emails from the database to send them,
+ * through two functions that do nothing else. Never for reading or writing other records.
  */
 function service(missing: string) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -19,4 +20,8 @@ export const accounts = () => forAccounts().auth.admin;
 export const accountLinks = forAccounts;
 
 export const RECEIPTS = "payment-receipts";
-export const receiptStore = () => service("This server isn't set up to store receipts yet. It needs its service-role key.").storage.from(RECEIPTS);
+const forFiles = () => service("This server isn't set up to store files yet. It needs its service-role key.").storage;
+export const receiptStore = () => forFiles().from(RECEIPTS);
+export const SUPPORT_FILES = "support-attachments";
+export const supportStore = () => forFiles().from(SUPPORT_FILES);
+export const supportOutbox = () => service("This server isn't set up to send support emails yet. It needs its service-role key.");

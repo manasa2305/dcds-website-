@@ -100,7 +100,7 @@ export const publicEventPageSchema = z.object({
   announcements: z.array(publicAnnouncementSchema),
 });
 export const notificationSchema = z.object({
-  id, eventId: words, eventName: words, title: z.string(), message: z.string(), type: z.enum(["REGISTRATION", "PAYMENT", "ANNOUNCEMENT", "SCHEDULE", "EVENT_STATUS", "CTF_UPDATE", "REMINDER"]),
+  id, eventId: words, eventName: words, title: z.string(), message: z.string(), type: z.enum(["REGISTRATION", "PAYMENT", "ANNOUNCEMENT", "SCHEDULE", "EVENT_STATUS", "CTF_UPDATE", "REMINDER", "SUPPORT"]),
   relatedUrl: words, isRead: z.boolean(), createdAt: instant,
 });
 export const notificationsSchema = z.object({ notifications: z.array(notificationSchema), unread: count });

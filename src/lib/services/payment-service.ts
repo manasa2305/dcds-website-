@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { RECEIPTS, receiptStore } from "@/lib/supabase/admin";
 import { camel } from "@/lib/utils/case";
 import { Problem } from "@/lib/utils/errors";
+import { fileType } from "@/lib/utils/file-type";
 import { RECEIPT_MAX, receiptReference } from "@/lib/validations/portal";
 import * as p from "@/types/portal";
 import type { z } from "zod";
@@ -31,15 +32,6 @@ export async function getPayment(db: SupabaseClient, eventId: string): Promise<z
   return { registration, submissions, canUpload: !reason, reason };
 }
 
-/** The type according to the file's own bytes. Its name and what the browser says about it prove nothing. */
-function typeOf(bytes: Uint8Array): { type: string; extension: string } | undefined {
-  const starts = (...values: number[]) => values.every((value, i) => bytes[i] === value);
-  const end = Buffer.from(bytes.subarray(-1024));
-  if (starts(0xff, 0xd8, 0xff)) return { type: "image/jpeg", extension: "jpg" };
-  if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a) && end.includes("IEND")) return { type: "image/png", extension: "png" };
-  if (starts(0x25, 0x50, 0x44, 0x46, 0x2d) && end.includes("%%EOF")) return { type: "application/pdf", extension: "pdf" };
-}
-
 /** Checks the file, stores it privately and records it. Earlier receipts are kept. */
 export async function uploadReceipt(db: SupabaseClient, userId: string, eventId: string, request: Request, { afterRejection = false } = {}) {
   const payment = await getPayment(db, eventId);
@@ -58,8 +50,8 @@ export async function uploadReceipt(db: SupabaseClient, userId: string, eventId:
   if (!reference.success) throw new Problem("VALIDATION_ERROR", reference.error.issues[0]?.message ?? "Check the reference.");
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const kind = typeOf(bytes);
-  if (!kind) throw new Problem("VALIDATION_ERROR", "This isn't a JPG, PNG or PDF file. Choose another one.");
+  const kind = fileType(bytes);
+  if (!kind || kind.type === "image/webp") throw new Problem("VALIDATION_ERROR", "This isn't a JPG, PNG or PDF file. Choose another one.");
 
   const path = `${userId}/${payment.registration.id}/${randomUUID()}.${kind.extension}`;
   const store = receiptStore();
