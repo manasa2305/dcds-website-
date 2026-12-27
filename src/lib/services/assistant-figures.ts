@@ -2,9 +2,12 @@ import "server-only";
 import { z } from "zod";
 import type { Caller } from "@/lib/auth/get-user";
 import { Problem } from "@/lib/utils/errors";
-import { formatDays, indiaDay, percent } from "@/lib/utils/format";
+import { formatDateTime, formatDays, indiaDay, percent } from "@/lib/utils/format";
+import type { AssistantList } from "@/types/assistant";
 import { listAccounts } from "./account-service";
+import { organiserList, peopleInput, peopleList, ticketList, ticketsInput } from "./assistant-lists";
 import { listAttendance } from "./attendance-service";
+import { getSettings, listContent, listOpsAnnouncements } from "./content-service";
 import { readAll } from "./database";
 import { listDistributions } from "./distribution-service";
 import { listEvents } from "./event-service";
@@ -13,7 +16,8 @@ import { listOpsTickets } from "./support-service";
 
 /**
  * What the assistant can look up. Everything is read as the person who asks, so it can never count what they
- * may not see. It only counts: names, emails and phone numbers of participants never leave for the AI service.
+ * may not see. The model gets counts and what an event's page says. Lists with people's details go to `lists`, for the
+ * screen only: names, emails and phone numbers of participants never leave for the AI service.
  * There is nothing here that changes anything.
  */
 type Row = {
@@ -59,7 +63,14 @@ function outline(schema: unknown): Record<string, unknown> | undefined {
 }
 const rupees = (value: number) => Math.round(value * 100) / 100;
 
-export function figuresFor({ user, db }: Caller) {
+export function figuresFor(caller: Caller) {
+  const { user, db } = caller;
+  const lists: AssistantList[] = [];
+  /** Tells the model only how many there are. */
+  const show = ({ list, told }: { list: AssistantList; told: object }) => {
+    if (list.rows.length && !lists.some((l) => JSON.stringify(l) === JSON.stringify(list))) lists.push(list);
+    return { ...told, shownToTheUser: list.rows.length ? "The list is on their screen, under your answer. You can't see the names." : "Nothing matched, so there is no list." };
+  };
   const admin = user.role === "ADMIN";
   const sources = new Set<string>();
   let events: ReturnType<typeof listEvents> | undefined;
@@ -189,7 +200,35 @@ export function figuresFor({ user, db }: Caller) {
         return { tickets: tickets.length, notResolvedYet: active.length, notResolvedAndNobodyAssigned: active.filter((t) => !t.assignedAgentId).length, byStatus: by("status"), byCategory: by("categoryName"), byPriority: by("priority") };
       }),
 
+    tool("list_people", "Participants", "Shows the user a list of participants with their names and any details, or finds one person. Use it for who, which people, list, names, contact details, or anything about one person, such as whether they came, what they received" + (admin ? ", whether they paid or whether an email was sent to them." : "."),
+      peopleInput(admin), async (q) => show(await peopleList(caller, await chosen(q.eventIds), q))),
+    tool("list_tickets", "Support", "Shows the user a list of the support tickets they handle, with subjects and who wrote.",
+      ticketsInput, async (q) => show(await ticketList(caller, q))),
+    tool("event_information", "Event details", "Everything written about one event: description, who can take part, format, fee, registration dates, team size, schedule, milestones, rules, resources and announcements.",
+      z.object({ eventId: z.string().describe("An ID from list_events") }), async ({ eventId }) => {
+        const [event] = await chosen([eventId]);
+        const [settings, milestones, schedule, resources, rules, { announcements }] = await Promise.all([
+          getSettings(db, event.id), listContent(db, event.id, "milestones"), listContent(db, event.id, "schedule"), listContent(db, event.id, "resources"), listContent(db, event.id, "rules"), listOpsAnnouncements(db, user),
+        ]);
+        const at = (value: string | null | undefined) => (value ? formatDateTime(value) : null);
+        const cut = (value: string | null | undefined) => value?.slice(0, 1500) || null;
+        // What only organisers may read stays here: it is only counted.
+        const here = announcements.filter((a) => !a.eventId || a.eventId === event.id);
+        const open = here.filter((a) => a.visibility !== "INTERNAL" && a.status === "PUBLISHED" && Date.parse(a.publishedAt ?? "") <= Date.now());
+        return {
+          name: event.name, description: cut(event.description), dates: formatDays(event.date, event.endDate ?? null), from: event.startTime, to: event.endTime, venue: event.venue, status: event.status, capacity: event.capacity,
+          shownInPortal: settings.isPublished, objectives: cut(settings.objectives), whoCanTakePart: cut(settings.eligibility), format: cut(settings.eventFormat),
+          registrationOpens: at(settings.registrationOpensAt), registrationCloses: at(settings.registrationClosesAt), feeInRupees: settings.registrationFee, paymentDeadline: at(settings.paymentDeadline), teamSize: { from: settings.teamMin, to: settings.teamMax },
+          schedule: schedule.slice(0, 60).map((s) => ({ title: s.title, starts: at(s.startAt), ends: at(s.endAt), venue: s.venue, description: cut(s.description), published: s.isPublished })),
+          milestones: milestones.slice(0, 40).map((m) => ({ title: m.title, starts: at(m.startAt), ends: at(m.endAt), description: cut(m.description), published: m.isPublished })),
+          rules: rules.slice(0, 40).map((r) => ({ title: r.title, content: cut(r.content), published: r.isPublished })), resources: resources.slice(0, 40).map((r) => ({ title: r.title, description: cut(r.description), published: r.isPublished })),
+          announcements: open.slice(0, 15).map((a) => ({ title: a.title, content: cut(a.content), published: at(a.publishedAt) })), otherAnnouncementsNotReadHere: here.length - open.length,
+        };
+      }),
+
     ...(admin ? [
+      tool("list_organisers", "Organisers", "Shows the user the admins and organisers, with their emails and the events they are assigned to.",
+        z.object({ heading: z.string().max(80).describe("A short heading for the list"), eventIds }), async ({ heading, eventIds: ids }) => show(await organiserList(caller, await chosen(ids), !ids?.length, heading))),
       tool("payment_figures", "Payments", "Money in rupees for registrations with a fee, cancelled ones left out: how many people and how much are approved, waiting or rejected. Waiting includes people who haven't sent a receipt yet.",
         z.object({ eventIds }), async ({ eventIds: ids }) => {
           const { rows, wanted } = await registrations(ids);
@@ -215,5 +254,5 @@ export function figuresFor({ user, db }: Caller) {
         }),
     ] : []),
   ];
-  return { tools, sources, chosen };
+  return { tools, sources, lists, chosen };
 }

@@ -2,6 +2,7 @@ import Papa from "papaparse";
 import { formatDateTime } from "@/lib/utils/format";
 import { isSame, isSeveral, sessionName, sessionsOf } from "@/lib/utils/sessions";
 import type { AttendanceRecord, CheckIn, Distribution, Goodie, OpsEvent, Participant, Report } from "@/types";
+import type { AssistantList } from "@/types/assistant";
 import type { AccountResult } from "@/types/portal";
 import { TEMPLATE_HEADERS } from "./participants";
 
@@ -70,6 +71,10 @@ export const exportDistributions = (event: string, list: Distribution[]) =>
     list.map((d) => ({ "Participant ID": d.participantCode, Name: d.participantName, Item: d.goodieName, Quantity: d.quantity, Organiser: d.issuedBy, Issued: when(d.issuedAt) })),
     ["Participant ID", "Name", "Item", "Quantity", "Organiser", "Issued"],
   );
+
+/** A list that the assistant found. */
+export const exportList = ({ title, columns, rows }: AssistantList) =>
+  download(fileName(title, "list"), rows.map((row) => Object.fromEntries(columns.map((column, i) => [column, row[i] ?? ""]))), columns);
 
 export const exportReport = (event: OpsEvent, report: Report) =>
   download(
