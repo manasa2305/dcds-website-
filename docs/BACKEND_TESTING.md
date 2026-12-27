@@ -31,7 +31,7 @@ Answers are checked against Person 1's `src/types/schemas.ts`, so a change that 
 
 ### Last result
 
-27 December 2026: **146 of 146 passed**, with Postgres 17.6.1.011, Auth 2.180.0, PostgREST 13.0.5 and Storage 1.28.0. The portal was also driven in Chromium against
+27 December 2026: **148 of 148 passed**, with Postgres 17.6.1.011, Auth 2.180.0, PostgREST 13.0.5 and Storage 1.28.0. The portal was also driven in Chromium against
 the same servers, at desktop and phone widths: browsing signed out, first login with a new password, a receipt sent, approved on the admin's screen, and the ticket's live code scanned by a camera, then refused once it was old.
 
 **Not tested:** a hosted Supabase project, `supabase start`, and a physical phone. `supabase/config.toml` is for the Supabase CLI, which wasn't available here.

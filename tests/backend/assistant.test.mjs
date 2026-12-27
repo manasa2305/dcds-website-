@@ -8,13 +8,13 @@ import { api, assign, direct, eventInput, goodieInput, make, participantInput, p
 const path = "/api/ops/assistant";
 let server, script, seen;
 /** Asks for the given lookups, then repeats what came back, so a test can read the figures the model would get. */
-const lookUp = (...calls) => (body) => {
-  const last = body.messages.at(-1);
-  if (Array.isArray(last.content) && last.content[0]?.type === "tool_result")
-    return { stop: "end_turn", content: [{ type: "text", text: JSON.stringify(last.content.map((r) => ({ error: Boolean(r.is_error), text: typeof r.content === "string" ? r.content : r.content.map((c) => c.text).join("") }))) }] };
-  return { stop: "tool_use", content: calls.map(([name, input], i) => ({ type: "tool_use", id: `toolu_${i}`, name, input })) };
+const lookUp = (...calls) => ({ input }) => {
+  const results = input.filter((step) => step.type === "function_result");
+  if (results.length) return said(JSON.stringify(results.map((r) => ({ error: r.is_error, text: r.result }))));
+  return { status: "requires_action", steps: [{ type: "thought", signature: "c2lnbmVk" }, ...calls.map(([name, args], i) => ({ type: "function_call", id: `call_${i}`, name, arguments: args }))] };
 };
-const say = (text, stop = "end_turn") => () => ({ stop, content: text ? [{ type: "text", text }] : [] });
+const said = (text, status = "completed") => ({ status, steps: text ? [{ type: "model_output", content: [{ type: "text", text }] }] : [] });
+const say = (...args) => () => said(...args);
 
 let admin, staff, one, two;
 before(async () => {
@@ -23,10 +23,9 @@ before(async () => {
     request.on("data", (part) => (raw += part)).on("end", () => {
       const body = JSON.parse(raw);
       seen.push({ body, headers: request.headers });
-      const reply = script(body);
-      response.writeHead(reply.status ?? 200, { "Content-Type": "application/json" });
-      response.end(JSON.stringify(reply.status ? { type: "error", error: { type: "api_error", message: "secret detail" } }
-        : { id: "msg_test", type: "message", role: "assistant", model: body.model, content: reply.content, stop_reason: reply.stop, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } }));
+      const { error, message = "secret detail", ...reply } = script(body);
+      response.writeHead(error ?? 200, { "Content-Type": "application/json" });
+      response.end(JSON.stringify(error ? { error: { code: error, message } } : { id: "int_test", object: "interaction", model: body.model, ...reply }));
     });
   });
   await new Promise((done) => server.listen(54926, "127.0.0.1", done));
@@ -107,6 +106,7 @@ describe("assistant", { concurrency: false }, () => {
     assert.equal(all.registrations, 3);
     assert.ok(other.error, "refused, instead of a wrong 0");
     const tools = seen[0].body.tools.map((t) => t.name);
+    assert.ok(tools.includes("count_registrations"));
     assert.ok(!tools.includes("payment_figures") && !tools.includes("account_figures"));
     assert.ok(!JSON.stringify(seen).includes("Assistant two"));
     await ask(staff, "Hi", { eventId: two.id });
@@ -117,15 +117,15 @@ describe("assistant", { concurrency: false }, () => {
     await figures(admin, ["list_events", {}], ["count_registrations", { groupBy: "college" }], ["attendance_figures", { eventId: one.id }], ["goodies_figures", { eventId: one.id }], ["payment_figures", {}], ["account_figures", {}], ["support_figures", {}]);
     const sent = JSON.stringify(seen.map(({ body }) => body));
     for (const secret of ["Asha Private", "asha.private", "9876501234", admin.email, process.env.SUPABASE_SERVICE_ROLE_KEY]) assert.ok(!sent.includes(secret), secret);
-    assert.ok(seen.every(({ body }) => !body.thread));
+    assert.ok(seen.every(({ body }) => body.store === false), "nothing is kept there");
   });
 
   test("the conversation and the selected event go along, and the answer comes back plain", async () => {
     script = say("**3** people are registered.");
     const { data } = await admin.api("POST", path, { messages: [{ role: "user", text: "How many events?" }, { role: "assistant", text: "Two." }, { role: "user", text: "And people?" }], eventId: one.id }, a.assistantAnswerSchema);
     assert.deepEqual(data, { text: "3 people are registered.", sources: [] });
-    assert.equal(seen[0].body.messages.length, 3);
-    assert.ok(JSON.stringify(seen[0].body.system).includes(one.id));
+    assert.equal(seen[0].body.input.length, 3);
+    assert.ok(JSON.stringify(seen[0].body.system_instruction).includes(one.id));
     script = lookUp(["list_events", {}]);
     assert.deepEqual((await ask(admin)).data.sources, ["Events"]);
   });
@@ -137,23 +137,41 @@ describe("assistant", { concurrency: false }, () => {
   });
 
   test("failures are said plainly, without the service's own words", async () => {
-    for (const [status, words] of [[401, /key/], [429, /busy/], [400, /credit/], [500, /right now/]]) {
-      script = () => ({ status });
+    for (const [error, message, words] of [[400, "API key not valid. Please pass a valid API key.", /key/], [403, undefined, /key/], [429, undefined, /free questions/], [400, undefined, /right now/], [500, undefined, /right now/]]) {
+      script = () => ({ error, message });
       const { status: got, json } = await ask(admin);
       assert.equal(got, 503);
       assert.match(json.error.message, words);
       assert.ok(!JSON.stringify(json).includes("secret detail"));
     }
-    script = say("Half a fig", "max_tokens");
+    script = say("Half a fig", "incomplete");
     assert.equal((await ask(admin)).status, 503);
-    script = say("", "refusal");
-    assert.match((await ask(admin)).data.text, /can't help/);
+    script = say("", "failed");
+    assert.equal((await ask(admin)).status, 503);
+  });
+
+  test("a second model answers from the start when the first has run out", async () => {
+    const look = lookUp(["list_events", {}]);
+    script = (body) => (body.model === seen[0].body.model && body.input.length > 1 ? { error: 429 } : look(body));
+    const { status, data } = await ask(admin);
+    assert.equal(status, 200);
+    assert.deepEqual(data.sources, ["Events"]);
+    assert.equal(seen.length, 4);
+    assert.notEqual(seen[2].body.model, seen[0].body.model);
+    assert.equal(seen[2].body.input.length, 1, "without the first model's own steps");
+  });
+
+  test("a lookup asked for wrongly is explained to the model, and its own steps go back unchanged", async () => {
+    const [bad, none] = await figures(admin, ["count_registrations", { groupBy: "phone" }], ["delete_event", { id: one.id }]);
+    assert.ok(bad.error && none.error);
+    assert.deepEqual(seen[1].body.input[1], { type: "thought", signature: "c2lnbmVk" });
+    assert.ok(!/additionalProperties|\$schema|pattern/.test(JSON.stringify(seen[0].body.tools)));
   });
 
   test("a loop that never ends is stopped", async () => {
-    script = () => ({ stop: "tool_use", content: [{ type: "tool_use", id: `toolu_${seen.length}`, name: "list_events", input: {} }] });
+    script = () => ({ status: "requires_action", steps: [{ type: "function_call", id: `call_${seen.length}`, name: "list_events", arguments: {} }] });
     assert.equal((await ask(admin)).status, 503);
-    assert.equal(seen.length, 8);
+    assert.equal(seen.length, 6);
   });
 
   test("fifteen questions in five minutes, even when asked at once", async () => {

@@ -1,5 +1,5 @@
 import "server-only";
-import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenAI, type Interactions } from "@google/genai";
 import type { z } from "zod";
 import type { Caller } from "@/lib/auth/get-user";
 import { Problem } from "@/lib/utils/errors";
@@ -9,12 +9,16 @@ import { figuresFor } from "./assistant-figures";
 import { call } from "./database";
 
 /** Answers organisers' questions about figures. The database counts; the model only chooses what to look up and words the answer. */
-const MODEL = "claude-opus-5-6";
+/**
+ * Free with a key that has no billing. Google counts each model's free use apart, so the second one answers when the
+ * first has run out or was retired. Flash-Lite comes first because it may be asked many times more a day.
+ */
+const MODELS = ["gemini-3.5-flash-lite", "gemini-4-hydrogen"];
 /** Ends before the host cuts the request off at 60 seconds, so there is time to say so. */
 const PATIENCE_MS = 50_000;
-const MOST_STEPS = 8;
+const MOST_STEPS = 6;
 
-export const assistantReady = () => Boolean(process.env.ANTHROPIC_API_KEY);
+export const assistantReady = () => Boolean(process.env.GEMINI_API_KEY);
 
 const instructions = (admin: boolean) => `You are the assistant inside EventOps, the site that DSCS (Department Society of Cyber Security, VIT Chennai) runs its events with. You answer organisers' questions about figures: registrations, attendance, goodies, support tickets${admin ? ", payments and participants' accounts" : ""}.
 
@@ -33,47 +37,72 @@ What you can't do:
 
 const plain = (text: string) => text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#+\s+/gm, "").trim();
 
-function explain(error: unknown): Problem {
+/** Google's errors aren't exported as classes, but each carries its HTTP status. */
+const statusOf = (error: unknown) => (error instanceof Error && "status" in error && typeof error.status === "number" ? error.status : undefined);
+const worthAnother = (error: unknown) => [404, 429].includes(statusOf(error) ?? 0) || (statusOf(error) ?? 0) >= 500;
+
+function explain(error: unknown, tooLate: boolean): Problem {
   const later = (message: string) => new Problem("SERVICE_UNAVAILABLE", message);
-  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) return later("The assistant's key doesn't work. An admin needs to check ANTHROPIC_API_KEY.");
-  if (error instanceof Anthropic.RateLimitError) return later("The assistant is busy. Try again in a minute.");
-  if (error instanceof Anthropic.APIUserAbortError || error instanceof Anthropic.APIConnectionTimeoutError) return later("That took too long. Try a simpler question.");
-  // An account without credit is told so in a 400, or a 402.
-  if (error instanceof Anthropic.APIError && (error.status === 400 || error.status === 402)) return later("The assistant's AI service refused the request. An admin should check that its account has credit.");
+  const status = statusOf(error);
+  if (tooLate) return later("That took too long. Try a simpler question.");
+  // A wrong key is a 400 whose text says so.
+  if (status === 401 || status === 403 || (status === 400 && /api.?key/i.test((error as Error).message))) return later("The assistant's key doesn't work. An admin needs to check GEMINI_API_KEY.");
+  if (status === 429) return later("The assistant has used up its free questions for now. Wait a minute. If it still says this, more come each afternoon, by 1:30 pm.");
   return later("The assistant can't answer right now. Try again in a moment.");
 }
 
 export async function askAssistant(caller: Caller, { messages, eventId }: z.output<typeof assistantInput>): Promise<AssistantAnswer> {
-  if (!assistantReady()) throw new Problem("NOT_IMPLEMENTED", "The assistant isn't set up on this server yet. It needs ANTHROPIC_API_KEY.");
+  if (!assistantReady()) throw new Problem("NOT_IMPLEMENTED", "The assistant isn't set up on this server yet. It needs GEMINI_API_KEY.");
   await call(caller.db, "count_assistant_question");
 
-  const { tools, sources, chosen } = figuresFor(caller);
-  const event = eventId ? (await chosen()).find((e) => e.id === eventId) : undefined;
+  const events = await figuresFor(caller).chosen();
+  const event = events.find((e) => e.id === eventId);
   const now = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", dateStyle: "full", timeStyle: "short" }).format(new Date());
-  const place = `It is ${now} in India. ${event ? `Selected on their page: ${JSON.stringify(event.name)}, ID ${event.id}.` : "No event is selected on their page."}`;
+  // With the IDs at hand, most questions need one lookup fewer, and every request counts towards the free limit.
+  const place = `It is ${now} in India. ${event ? `Selected on their page: ${JSON.stringify(event.name)}, ID ${event.id}.` : "No event is selected on their page."}
+Events they can see (names only, look up any figure): ${JSON.stringify(events.slice(0, 60).map(({ id, name, date }) => ({ id, name, date })))}`;
 
-  try {
-    const answer = await new Anthropic({ maxRetries: 1 }).beta.messages.toolRunner({
-      model: MODEL, max_tokens: 8000, max_iterations: MOST_STEPS,
-      output_config: { effort: "low" },
-      system: `${instructions(caller.user.role === "ADMIN")}\n\n${place}`,
-      messages: messages.map(({ role, text }) => ({ role, content: text })),
-      tools,
-      // If the first model declines, another one answers in its place.
-      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
-      // Nothing of the conversation is left at the AI service for a next turn.
-      thread: false,
-    }, { signal: AbortSignal.timeout(PATIENCE_MS) }).runUntilDone();
+  const google = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const patience = AbortSignal.timeout(PATIENCE_MS);
 
-    const text = plain(answer.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n"));
-    if (answer.stop_reason === "refusal") return { text: "I can't help with that. Ask me about registrations, attendance, goodies or support tickets.", sources: [] };
-    // Cut short, it might be half a figure.
-    if (answer.stop_reason !== "end_turn" || !text) throw new Problem("SERVICE_UNAVAILABLE", "I couldn't finish that answer. Try asking for less at once.");
-    return { text: text.slice(0, 8000), sources: [...sources] };
-  } catch (error) {
-    if (error instanceof Problem) throw error;
-    // The kind of failure only: the message could repeat the question.
-    console.error("The assistant failed:", error instanceof Anthropic.APIError ? `${error.name} ${error.status ?? ""}` : error instanceof Error ? error.name : "unknown");
-    throw explain(error);
+  const answerWith = async (model: string): Promise<AssistantAnswer> => {
+    const { tools, sources } = figuresFor(caller);
+    const input: Interactions.Step[] = messages.map(({ role, text }) => ({ type: role === "user" ? "user_input" : "model_output", content: [{ type: "text", text }] }));
+    for (let step = 0; step < MOST_STEPS; step++) {
+      const reply = await google.interactions.create({
+        model, input,
+        system_instruction: `${instructions(caller.user.role === "ADMIN")}\n\n${place}`,
+        tools: tools.map(({ name, description, parameters }) => ({ type: "function" as const, name, description, ...(parameters && { parameters }) })),
+        generation_config: { thinking_level: "low" },
+        // The conversation isn't kept at Google for a next turn.
+        store: false,
+      }, { signal: patience, maxRetries: 0 });
+      const steps = reply.steps ?? [];
+      const asked = steps.filter((s) => s.type === "function_call");
+      if (!asked.length) {
+        const text = plain(reply.output_text ?? "");
+        // Cut short, it might be half a figure.
+        if (reply.status !== "completed" || !text) break;
+        return { text: text.slice(0, 8000), sources: [...sources] };
+      }
+      const results = await Promise.all(asked.map(async ({ id, name, arguments: args }) => {
+        const result = await tools.find((t) => t.name === name)?.run(args ?? {}) ?? { failed: true, text: "There is no such lookup." };
+        return { type: "function_result" as const, call_id: id, name, result: result.text, is_error: result.failed };
+      }));
+      input.push(...steps, ...results);
+    }
+    throw new Problem("SERVICE_UNAVAILABLE", "I couldn't finish that answer. Try asking for less at once, about these events.");
+  };
+
+  for (const [i, model] of MODELS.entries()) {
+    try {
+      return await answerWith(model);
+    } catch (error) {
+      if (error instanceof Problem) throw error;
+      // The kind of failure only: the message could repeat the question.
+      console.error(`The assistant failed with ${model}:`, statusOf(error) ?? "no answer");
+      if (patience.aborted || !worthAnother(error) || i === MODELS.length - 1) throw explain(error, patience.aborted);
+    }
   }
+  throw explain(undefined, false);
 }

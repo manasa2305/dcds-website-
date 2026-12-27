@@ -33,7 +33,7 @@ export const settings = {
   SUPABASE_SERVICE_ROLE_KEY: key("service_role"),
   SMTP_HOST: "127.0.0.1", SMTP_PORT: String(ports.smtp), SMTP_USER: "", SMTP_PASSWORD: "", SUPPORT_EMAIL_FROM: "DSCS Support <support@example.com>", SITE_URL: "https://events.example.com",
   // Nobody real: assistant.test.mjs answers on this port itself.
-  ANTHROPIC_API_KEY: "test-only", ANTHROPIC_BASE_URL: "http://127.0.0.1:54926",
+  GEMINI_API_KEY: "test-only", GOOGLE_GEMINI_BASE_URL: "http://127.0.0.1:54926",
 };
 
 const docker = (...args) => execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();

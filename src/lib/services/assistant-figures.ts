@@ -1,5 +1,4 @@
 import "server-only";
-import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import type { Caller } from "@/lib/auth/get-user";
 import { Problem } from "@/lib/utils/errors";
@@ -47,6 +46,17 @@ const spellings = () => {
     return seen.get(key) as string;
   };
 };
+export type Lookup = { name: string; description: string; parameters?: Record<string, unknown>; run: (args: unknown) => Promise<{ failed: boolean; text: string }> };
+/** Only the parts of a schema that every Gemini model reads. The full one is still checked when a lookup runs. */
+function outline(schema: unknown): Record<string, unknown> | undefined {
+  const { type, description, enum: choices, items, properties, required } = schema as Record<string, unknown>;
+  const fields = Object.entries((properties as object | undefined) ?? {});
+  if (type === "object" && !fields.length) return undefined;
+  return {
+    type, ...(description !== undefined && { description }), ...(choices !== undefined && { enum: choices }), ...(items !== undefined && { items: outline(items) }),
+    ...(fields.length > 0 && { properties: Object.fromEntries(fields.map(([name, field]) => [name, outline(field)])) }), ...(required !== undefined && { required }),
+  };
+}
 const rupees = (value: number) => Math.round(value * 100) / 100;
 
 export function figuresFor({ user, db }: Caller) {
@@ -73,21 +83,22 @@ export function figuresFor({ user, db }: Caller) {
   };
 
   /** Says what was looked up under the answer, and keeps the database's own words out of the conversation. */
-  const tool = <S extends z.ZodType>(name: string, source: string, description: string, inputSchema: S, look: (input: z.output<S>) => Promise<unknown>) =>
-    betaZodTool({
-      name, description, inputSchema,
-      run: async (input) => {
-        try {
-          const answer = JSON.stringify(await look(input));
-          sources.add(source);
-          return answer;
-        } catch (error) {
-          if (error instanceof Problem) throw new Error(error.message);
-          console.error(`Assistant lookup ${name} failed:`, error);
-          throw new Error("This couldn't be read just now.");
-        }
-      },
-    });
+  const tool = <S extends z.ZodType>(name: string, source: string, description: string, input: S, look: (input: z.output<S>) => Promise<unknown>): Lookup => ({
+    name, description, parameters: outline(z.toJSONSchema(input, { io: "input" })),
+    run: async (args) => {
+      const checked = input.safeParse(args);
+      if (!checked.success) return { failed: true, text: `Not valid: ${checked.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ").slice(0, 500)}` };
+      try {
+        const text = JSON.stringify(await look(checked.data));
+        sources.add(source);
+        return { failed: false, text };
+      } catch (error) {
+        if (error instanceof Problem) return { failed: true, text: error.message };
+        console.error(`Assistant lookup ${name} failed:`, error);
+        return { failed: true, text: "This couldn't be read just now." };
+      }
+    },
+  });
 
   const groups = ["event", "college", "department", "year", "registration_status", "attendance", "registered_by", "registration_day", ...(admin ? ["payment_status"] : [])] as [string, ...string[]];
   const tools = [

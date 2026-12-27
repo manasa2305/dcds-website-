@@ -54,7 +54,8 @@ function Chat({ user, said, ask, pending, error, onClose, onClear }: { user: Ses
           {!said.length && (
             <>
               <p className="text-muted">Ask for a total in your own words. It is counted from the live records {can(user, "events:manage") ? "of every event" : "of the events you're assigned to"}, and nothing can be changed from here.</p>
-              {setup.data && !ready && <FormError>The assistant isn&apos;t set up yet. The server needs ANTHROPIC_API_KEY.</FormError>}
+              <p className="text-muted">Google&apos;s AI words the answers. Don&apos;t type names or other personal details: Google may use questions to improve its products.</p>
+              {setup.data && !ready && <FormError>The assistant isn&apos;t set up yet. The server needs GEMINI_API_KEY.</FormError>}
               {setup.error && <FormError>{messageOf(setup.error)}</FormError>}
               {ready && (
                 <ul className="space-y-2">
