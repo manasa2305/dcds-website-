@@ -11,13 +11,14 @@ import { useUser } from "../layout/OpsShell";
 import { ButtonLink } from "../ui/Button";
 import { Card, PageHeader } from "../ui/Card";
 import { Loaded } from "../ui/States";
+import { AIInsightPanel } from "./AIInsightPanel";
 import { AttendanceChart } from "./AttendanceChart";
 import { AttendanceProgress } from "./AttendanceProgress";
 import { DistributionChart } from "./DistributionChart";
 import { RecentActivity } from "./RecentActivity";
 import { StatStrip } from "./StatCard";
 
-const methods = { QR: "QR code", MANUAL: "Manual" };
+const methods = { QR: "QR code", MANUAL: "Manual", OFFLINE_SYNC: "Offline sync" };
 
 export function Overview({ event }: { event: OpsEvent }) {
   const stats = useDashboardStats(event.id);
@@ -45,6 +46,7 @@ export function Overview({ event }: { event: OpsEvent }) {
               ]}
             />
           </div>
+          <div className="xl:col-span-12"><AIInsightPanel eventId={event.id} /></div>
           {full && <div className="min-w-0 xl:col-span-6"><DistributionChart goodies={stats.data.goodies} /></div>}
           <div className="min-w-0 xl:col-span-6">
             <RecentActivity

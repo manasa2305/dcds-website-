@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { percent } from "@/lib/utils/format";
+import { formatTime, percent } from "@/lib/utils/format";
 import type { AttendanceRecord, CheckInResult } from "@/types";
 import { call, readAll } from "./database";
 import { getEvent } from "./event-service";
@@ -26,11 +26,27 @@ export async function attendanceSummary(db: SupabaseClient, eventId: string) {
 
 type Answer = { outcome: "CHECKED_IN" | "ALREADY_CHECKED_IN"; registration: RegistrationRow } | Extract<CheckInResult, { outcome: "INVALID" }>;
 
+const invalidMessages: Record<Extract<CheckInResult, { outcome: "INVALID" }>["reason"], string> = {
+  UNKNOWN_CODE: "This isn't a valid pass.",
+  WRONG_EVENT: "This pass is for another event.",
+  TOKEN_EXPIRED: "This QR pass has expired. Ask the attendee to refresh their live pass.",
+  TOKEN_REVOKED: "This QR pass has been replaced or revoked. Ask the attendee to show the latest code.",
+  TOKEN_USED: "This one-time QR pass has already been used.",
+};
+
 function explain(answer: Answer): { result: CheckInResult; message: string } {
-  if (answer.outcome === "INVALID")
-    return { result: answer, message: answer.reason === "WRONG_EVENT" ? "This pass is for another event." : "This isn't a valid pass." };
+  if (answer.outcome === "INVALID") {
+    return { result: answer, message: invalidMessages[answer.reason] };
+  }
   const participant = toParticipant(answer.registration);
-  return { result: { outcome: answer.outcome, participant }, message: answer.outcome === "CHECKED_IN" ? `${participant.name} is checked in.` : `${participant.name} was already checked in.` };
+  if (answer.outcome === "CHECKED_IN") {
+    return { result: { outcome: answer.outcome, participant }, message: `${participant.name} is checked in.` };
+  }
+  const time = participant.attendance ? formatTime(participant.attendance.checkedInAt) : "";
+  return {
+    result: { outcome: answer.outcome, participant },
+    message: time ? `Already checked in at ${time}.` : `${participant.name} was already checked in.`,
+  };
 }
 
 export const checkIn = async (db: SupabaseClient, eventId: string, registrationId: string) =>

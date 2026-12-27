@@ -1,5 +1,7 @@
 "use client";
 
+import { useCallback } from "react";
+import { portalApi } from "@/lib/api/portal";
 import { useAnnouncements, useMilestones, usePortalEvent, useMyEvents, useResources, useRules, useSchedule } from "@/lib/hooks/portal";
 import { formatDateTime } from "@/lib/utils/format";
 import type { Registration } from "@/types/portal";
@@ -30,6 +32,7 @@ export function MyEventScreen({ eventId }: { eventId: string }) {
   const rules = useRules(eventId);
   const resources = useResources(eventId);
   const announcements = useAnnouncements();
+  const loadRotatingToken = useCallback(() => portalApi.rotatingQr(eventId), [eventId]);
   return (
     <Loaded query={mine}>
       {(all) => {
@@ -74,7 +77,7 @@ export function MyEventScreen({ eventId }: { eventId: string }) {
                 <Card title="Your registration">
                   <div className="flex flex-wrap gap-2"><RegistrationBadge status={registration.registrationStatus} />{!cancelled && <PaymentBadge registration={registration} hasReceipt={Boolean(receipt)} />}</div>
                   <div className="my-5"><Facts items={[["Number", registration.registrationNumber], ["Registered", formatDateTime(registration.submittedAt ?? registration.createdAt)], registration.checkedInAt !== null && ["Checked in", formatDateTime(registration.checkedInAt)]]} /></div>
-                  {registration.qrToken ? <QRPass participant={{ name: registration.fullName, code: registration.code, qrToken: registration.qrToken }} />
+                  {registration.qrToken ? <QRPass participant={{ name: registration.fullName, code: registration.code, qrToken: registration.qrToken }} loadRotatingToken={registration.checkedInAt ? undefined : loadRotatingToken} />
                   : cancelled ? <p>This registration was cancelled. Contact the organisers if you think that&apos;s a mistake.</p>
                   : <p className="text-muted">Your QR pass appears here once your payment is approved.</p>}
                   {registration.paymentStatus !== "NOT_REQUIRED" && !cancelled && <ButtonLink href={`/portal/events/${event.id}/payment`} variant={needsPayment(item) ? "primary" : "secondary"} className="mt-5 w-full">{needsPayment(item) ? (registration.paymentStatus === "REJECTED" ? "Send a new receipt" : "Send payment receipt") : "Payment details"}</ButtonLink>}

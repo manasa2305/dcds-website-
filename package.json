@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test:backend": "node tests/backend/stack.mjs test",
+    "test:concurrency": "node scripts/concurrency-proof.mjs",
     "user:create": "node scripts/create-user.mjs"
   },
   "engines": {

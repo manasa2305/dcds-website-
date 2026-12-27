@@ -318,4 +318,126 @@ export const mockApi: EventOpsApi = {
       if (id === mockSession.get() && input.role !== "ADMIN") throw new ApiError("VALIDATION", "You can't remove your own admin access.");
       return Object.assign(person, input);
     }),
+
+  getOfflineRoster: (id) =>
+    reply(() => {
+      eventOf(id);
+      return peopleIn(id).map((p) => ({
+        registrationId: p.id,
+        code: p.code,
+        name: p.name,
+        staticTokenHash: p.qrToken,
+        registrationStatus: "CONFIRMED",
+        checkedInAt: p.attendance?.checkedInAt ?? null,
+      }));
+    }),
+
+  syncOfflineScans: (id, scans) =>
+    reply(() => {
+      eventOf(id);
+      const results = scans.map((scan) => {
+        const match = peopleIn(id).find((p) => p.qrToken === scan.token);
+        if (!match) {
+          return {
+            clientScanId: scan.clientScanId,
+            status: "REJECTED" as const,
+            message: "Invalid or unknown QR pass.",
+            serverCheckedInAt: null,
+            registrationId: null,
+            participantName: null,
+            participantCode: null,
+          };
+        }
+        if (match.attendance) {
+          return {
+            clientScanId: scan.clientScanId,
+            status: "DUPLICATE" as const,
+            message: "Already checked in on server before this offline scan synced.",
+            serverCheckedInAt: match.attendance.checkedInAt,
+            registrationId: match.id,
+            participantName: match.name,
+            participantCode: match.code,
+          };
+        }
+        match.attendance = { checkedInAt: now(), method: "OFFLINE_SYNC", checkedInBy: me().name };
+        return {
+          clientScanId: scan.clientScanId,
+          status: "ACCEPTED" as const,
+          message: "Synced and checked in.",
+          serverCheckedInAt: match.attendance.checkedInAt,
+          registrationId: match.id,
+          participantName: match.name,
+          participantCode: match.code,
+        };
+      });
+      return { results };
+    }),
+
+  issueRotatingQr: (registrationId) =>
+    reply(() => {
+      const p = db().participants.find((item) => item.id === registrationId);
+      if (!p) throw new ApiError("NOT_FOUND", "This registration doesn't exist.");
+      const ttlSeconds = 60;
+      const expiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString();
+      return { token: `rqr_${crypto.randomUUID().replaceAll("-", "")}`, expiresAt, ttlSeconds, registrationId: p.id, eventId: p.eventId };
+    }),
+
+  askEventInsights: (id, question) =>
+    reply(() => {
+      const event = withCounts(eventOf(id));
+      const attendance = records(id);
+      const buckets = new Map<number, number>();
+      const step = 15 * 60_000;
+      for (const { checkedInAt } of attendance) {
+        const at = Math.floor(+new Date(checkedInAt) / step) * step;
+        buckets.set(at, (buckets.get(at) ?? 0) + 1);
+      }
+      const checkInsByTimeBucket = [...buckets].sort(([a], [b]) => a - b).map(([at, count]) => ({ at: new Date(at).toISOString(), count }));
+      const peak = checkInsByTimeBucket.reduce<{ at: string; count: number } | null>(
+        (best, cur) => (!best || cur.count > best.count ? cur : best),
+        null,
+      );
+      const registeredCount = event.registeredCount;
+      const checkedInCount = event.presentCount;
+      const notCheckedInCount = Math.max(0, registeredCount - checkedInCount);
+      const remainingSpots = Math.max(0, event.capacity - registeredCount);
+      const attendancePercentage = registeredCount ? Math.round((checkedInCount / registeredCount) * 100) : 0;
+      const noShowPercentage = registeredCount ? Math.round((notCheckedInCount / registeredCount) * 100) : 0;
+      const stats = {
+        eventId: event.id,
+        eventName: event.name,
+        eventStatus: event.status,
+        capacity: event.capacity,
+        registeredCount,
+        checkedInCount,
+        notCheckedInCount,
+        remainingSpots,
+        attendancePercentage,
+        noShowCount: notCheckedInCount,
+        noShowPercentage,
+        noShowNote: event.status === "COMPLETED" ? "Final no-show figure after the event ended." : "Live figure: attendees who have not checked in yet.",
+        peakCheckInPeriod: peak ? { start: peak.at, end: new Date(+new Date(peak.at) + step).toISOString(), count: peak.count } : null,
+        checkInsByTimeBucket,
+      };
+      const q = question.toLowerCase();
+      let answer = `${checkedInCount} of ${registeredCount} registered attendees have checked in (${attendancePercentage}%). There are ${remainingSpots} spot${remainingSpots === 1 ? "" : "s"} left out of ${event.capacity}.`;
+      if (q.includes("no-show") || q.includes("no show") || q.includes("absent") || q.includes("missing")) {
+        answer = `${notCheckedInCount} of ${registeredCount} registered attendees (${noShowPercentage}%) have not checked in yet. ${stats.noShowNote}`;
+      } else if (q.includes("peak") || q.includes("busiest") || q.includes("what time")) {
+        answer = peak
+          ? `Check-ins peaked with ${peak.count} arrival${peak.count === 1 ? "" : "s"} in the 15-minute window starting ${new Date(peak.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}.`
+          : "There are no check-ins recorded yet, so there is no peak period.";
+      } else if (q.includes("spot") || q.includes("left") || q.includes("capacity") || q.includes("remaining")) {
+        answer = `There ${remainingSpots === 1 ? "is" : "are"} ${remainingSpots} spot${remainingSpots === 1 ? "" : "s"} left (${registeredCount} of ${event.capacity} filled).`;
+      }
+      return {
+        eventId: event.id,
+        question,
+        answer,
+        stats,
+        aiUsed: false,
+        fallbackReason: "Demo mode: computed directly from mock event records.",
+        source: "computed_stats" as const,
+      };
+    }),
 };

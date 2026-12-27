@@ -22,6 +22,7 @@ export const portalApi = {
   events: () => request("GET", `${portal}/events`, z.array(p.portalEventSchema)),
   event: (id: string) => request("GET", event(id), p.portalEventSchema),
   registration: (id: string) => request("GET", event(id, "/registration"), p.registrationSchema.nullable()),
+  rotatingQr: (id: string) => request("POST", event(id, "/qr"), z.object({ token: z.string(), expiresAt: z.string(), ttlSeconds: z.number(), registrationId: z.string(), eventId: z.string() }), {}),
   register: (id: string, input: object) => request("POST", event(id, "/register"), p.registrationSchema, input),
   myEvents: () => request("GET", `${portal}/my-events`, z.array(p.myEventSchema)),
   payment: (id: string) => request("GET", event(id, "/payment"), p.paymentSchema),

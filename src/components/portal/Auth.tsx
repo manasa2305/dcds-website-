@@ -46,21 +46,27 @@ function Frame({ title, line, wide, demo, children }: { title: string; line: str
 }
 const unset = isSupabaseConfigured ? undefined : "Accounts aren't set up on this site yet. The Supabase settings are missing.";
 
-/** Asks for the confirmation email again. */
+/** Asks for the confirmation email again, with a cooldown to prevent rate-limit spam. */
 function Resend({ email }: { email: string }) {
   const { resend } = usePortalAuth();
-  const [state, setState] = useState<{ pending?: boolean; text?: string }>({});
+  const [state, setState] = useState<{ pending?: boolean; text?: string; cooldown?: number }>({});
+  useEffect(() => {
+    if (!state.cooldown || state.cooldown <= 0) return;
+    const timer = setTimeout(() => setState((prev) => ({ ...prev, cooldown: (prev.cooldown ?? 1) - 1 })), 1000);
+    return () => clearTimeout(timer);
+  }, [state.cooldown]);
+  const wait = state.cooldown ?? 0;
   return (
     <div className="mt-4">
-      <Button variant="secondary" size="sm" pending={state.pending && "Sending"} onClick={async () => {
+      <Button variant="secondary" size="sm" disabled={wait > 0} pending={state.pending && "Sending"} onClick={async () => {
         setState({ pending: true });
         try {
           await resend(email);
-          setState({ text: `Sent to ${email}.` });
+          setState({ text: `Sent a new verification link to ${email}.`, cooldown: 60 });
         } catch (error) {
-          setState({ text: messageOf(error) });
+          setState({ text: messageOf(error), cooldown: 15 });
         }
-      }}>Send the email again</Button>
+      }}>{wait > 0 ? `Resend in ${wait}s` : "Send the email again"}</Button>
       <p role="status" className="mt-2 text-sm text-muted">{state.text}</p>
     </div>
   );
@@ -111,6 +117,7 @@ export function LoginScreen({ start, home }: { start: Who; /** The front page, w
       throw error;
     }
   });
+  const urlError = query.get("error_description") ?? query.get("error");
   const notice = query.get("confirmed") ? "Your email is confirmed. Sign in to continue." : query.get("reset") ? "Your password is changed. Sign in with the new one." : undefined;
   return (
     <Frame title="Sign in" line={lines[who]} demo>
@@ -121,6 +128,7 @@ export function LoginScreen({ start, home }: { start: Who; /** The front page, w
       </div>
       <p className="mt-4 min-h-12 text-muted">{about[who]}</p>
       {notice && <p role="status" className="mt-6 border-l-2 border-obsidian py-1 pl-4 font-medium">{notice}</p>}
+      {urlError && <p role="alert" className="mt-6 border-l-2 border-obsidian bg-wash py-2 pl-4 pr-3 text-sm font-medium">{urlError}</p>}
       {isMock ? <DemoSignIn who={who} /> : (
         <>
           <form {...formProps} className="mt-6 space-y-5">
@@ -255,6 +263,42 @@ export function ResetScreen() {
           <FormError>{failure}</FormError>
           <Button type="submit" size="lg" className="w-full" pending={pending && "Saving"}>Save password</Button>
         </form>
+      )}
+    </Frame>
+  );
+}
+
+/** Dedicated verification status page for expired links, successful confirmation, or manual resend. */
+export function VerifyEmailScreen() {
+  const query = useSearchParams();
+  const status = query.get("status");
+  const message = query.get("message");
+  const email = query.get("email") ?? "";
+  const [address, setAddress] = useState(email);
+  const confirmed = status === "confirmed";
+  const failed = status === "error";
+  return (
+    <Frame title={confirmed ? "Email verified" : failed ? "Verification link problem" : "Verify your email"} line="One account for every DSCS event.">
+      {confirmed ? (
+        <>
+          <p role="status" className="mt-5">Your email address has been confirmed. You can now sign in and register for events.</p>
+          <ButtonLink href="/portal/login?confirmed=1" className="mt-6 w-full">Go to sign in</ButtonLink>
+        </>
+      ) : (
+        <>
+          <p role={failed ? "alert" : "status"} className={failed ? "mt-5 border-l-2 border-obsidian bg-wash py-2 pl-4 pr-3 font-medium" : "mt-5 text-muted"}>
+            {message ?? "Open the confirmation link sent to your inbox to activate your account."}
+          </p>
+          <div className="mt-6 space-y-3">
+            <Input label="Email address" name="verifyEmail" type="email" value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="email" placeholder="you@college.edu" />
+            {address.includes("@") ? (
+              <Resend email={address.trim()} />
+            ) : (
+              <p className="text-sm text-muted">Enter your email above to request a fresh confirmation link.</p>
+            )}
+          </div>
+          <p className="mt-8 border-t border-line pt-6"><Link href="/portal/login" className="link font-medium">Back to sign in</Link></p>
+        </>
       )}
     </Frame>
   );

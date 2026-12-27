@@ -9,6 +9,18 @@ export type AttendanceMethod = z.infer<typeof s.attendanceMethodSchema>;
 export type AttendanceRecord = z.infer<typeof s.attendanceRecordSchema>;
 export type Participant = z.infer<typeof s.participantSchema>;
 export type CheckInResult = z.infer<typeof s.checkInResultSchema>;
+export type RotatingQrToken = z.infer<typeof s.rotatingQrTokenSchema>;
+export type OfflineRosterEntry = z.infer<typeof s.offlineRosterEntrySchema>;
+export type OfflineSyncResultItem = z.infer<typeof s.offlineSyncResultItemSchema>;
+export type OfflineSyncResponse = z.infer<typeof s.offlineSyncResponseSchema>;
+export type ComputedEventInsightsStats = z.infer<typeof s.computedEventInsightsStatsSchema>;
+export type EventInsightResponse = z.infer<typeof s.eventInsightResponseSchema>;
+export type OfflineScanInput = {
+  clientScanId: string;
+  token: string;
+  scannerDeviceId: string;
+  scannedAtDevice: string;
+};
 export type Goodie = z.infer<typeof s.goodieSchema>;
 export type Distribution = z.infer<typeof s.distributionSchema>;
 export type Activity = z.infer<typeof s.activitySchema>;

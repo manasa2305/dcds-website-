@@ -44,7 +44,7 @@ export const eventSchema = z.object({
   presentCount: count,
 });
 
-export const attendanceMethodSchema = z.enum(["MANUAL", "QR"]);
+export const attendanceMethodSchema = z.enum(["MANUAL", "QR", "OFFLINE_SYNC"]);
 
 export const attendanceSchema = z.object({
   checkedInAt: instant,
@@ -78,12 +78,77 @@ export const attendanceRecordSchema = attendanceSchema.extend({
   participantCode: z.string(),
 });
 
+export const qrInvalidReasonSchema = z.enum(["UNKNOWN_CODE", "WRONG_EVENT", "TOKEN_EXPIRED", "TOKEN_REVOKED", "TOKEN_USED"]);
+
 /** Not finding a person is an ordinary outcome at a door, so it is a result and not an HTTP error. */
 export const checkInResultSchema = z.discriminatedUnion("outcome", [
   z.object({ outcome: z.literal("CHECKED_IN"), participant: participantSchema }),
   z.object({ outcome: z.literal("ALREADY_CHECKED_IN"), participant: participantSchema }),
-  z.object({ outcome: z.literal("INVALID"), reason: z.enum(["UNKNOWN_CODE", "WRONG_EVENT"]) }),
+  z.object({ outcome: z.literal("INVALID"), reason: qrInvalidReasonSchema }),
 ]);
+
+export const rotatingQrTokenSchema = z.object({
+  token: z.string().min(1),
+  expiresAt: instant,
+  ttlSeconds: z.number().int().positive(),
+  registrationId: id,
+  eventId: id,
+});
+
+export const offlineRosterEntrySchema = z.object({
+  registrationId: id,
+  code: z.string(),
+  name: z.string(),
+  staticTokenHash: z.string(),
+  registrationStatus: z.string(),
+  checkedInAt: instant.nullable(),
+});
+
+export const offlineSyncResultItemSchema = z.object({
+  clientScanId: id,
+  status: z.enum(["ACCEPTED", "DUPLICATE", "REJECTED", "NEEDS_REVIEW"]),
+  message: z.string(),
+  serverCheckedInAt: instant.nullable(),
+  registrationId: id.nullable(),
+  participantName: z.string().nullable(),
+  participantCode: z.string().nullable(),
+  replayed: z.boolean().optional(),
+});
+
+export const offlineSyncResponseSchema = z.object({
+  results: z.array(offlineSyncResultItemSchema),
+});
+
+export const computedEventInsightsStatsSchema = z.object({
+  eventId: id,
+  eventName: z.string(),
+  eventStatus: z.string(),
+  capacity: count,
+  registeredCount: count,
+  checkedInCount: count,
+  notCheckedInCount: count,
+  remainingSpots: count,
+  attendancePercentage: z.number().min(0).max(100),
+  noShowCount: count,
+  noShowPercentage: z.number().min(0).max(100),
+  noShowNote: z.string(),
+  peakCheckInPeriod: z.object({
+    start: instant,
+    end: instant,
+    count,
+  }).nullable(),
+  checkInsByTimeBucket: z.array(z.object({ at: instant, count })),
+});
+
+export const eventInsightResponseSchema = z.object({
+  eventId: id,
+  question: z.string(),
+  answer: z.string(),
+  stats: computedEventInsightsStatsSchema,
+  aiUsed: z.boolean(),
+  fallbackReason: z.string().nullable(),
+  source: z.literal("computed_stats"),
+});
 
 export const goodieSchema = z.object({
   id,

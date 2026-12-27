@@ -91,6 +91,10 @@ export const httpApi: EventOpsApi = {
   listAttendance: (id) => get(agreed.attendance(id), z.array(s.attendanceRecordSchema)),
   checkIn: (id, participantId) => post(agreed.checkIn(id), s.checkInResultSchema, { participantId }),
   scan: (id, token) => post(agreed.scan(id), s.checkInResultSchema, { token }),
+  getOfflineRoster: (id) => get(agreed.offlineRoster(id), z.array(s.offlineRosterEntrySchema)),
+  syncOfflineScans: (id, scans) => post(agreed.syncScans(id), s.offlineSyncResponseSchema, { scans }),
+  issueRotatingQr: (registrationId) => post(agreed.registrationQr(registrationId), s.rotatingQrTokenSchema, {}),
+  askEventInsights: (id, question) => post(agreed.insights(id), s.eventInsightResponseSchema, { question }),
 
   listGoodies: (id) => get(agreed.goodies(id), z.array(s.goodieSchema)),
   createGoodie: (id, input) => post(agreed.goodies(id), s.goodieSchema, input),
