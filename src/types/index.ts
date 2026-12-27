@@ -21,7 +21,7 @@ export type ImportResult = z.infer<typeof s.importResultSchema>;
 
 /* What the frontend sends. */
 
-export type EventInput = Pick<OpsEvent, "name" | "description" | "date" | "startTime" | "endTime" | "venue" | "capacity" | "status"> & Partial<Pick<OpsEvent, "endDate" | "eveningFrom">>;
+export type EventInput = Pick<OpsEvent, "name" | "description" | "date" | "startTime" | "endTime" | "venue" | "capacity"> & Partial<Pick<OpsEvent, "endDate" | "eveningFrom">> & { status: z.infer<typeof s.statusChoiceSchema> };
 export type ParticipantInput = Pick<Participant, "name" | "registrationNumber" | "email" | "phone" | "college">;
 export type GoodieInput = Pick<Goodie, "name" | "description" | "initialStock" | "maxPerParticipant" | "lowStockAt" | "staffCanIssue">;
 /** Stock is changed by adding to it, never by editing the opening figure. */

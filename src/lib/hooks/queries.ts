@@ -20,10 +20,12 @@ export const keys = {
 
 /** Several desks work at once, so live screens look again for what the others have done. */
 const refetchInterval = isMock ? (false as const) : 15_000;
+/** Events open and close by themselves, so a page left open has to notice. */
+const aMinute = isMock ? (false as const) : 60_000;
 
 export const useSession = () => useQuery({ queryKey: keys.session, queryFn: async () => (await getApi()).getSession(), staleTime: Infinity });
-export const useEvents = () => useQuery({ queryKey: keys.events, queryFn: async () => (await getApi()).listEvents() });
-export const useEvent = (id: string) => useQuery({ queryKey: [...keys.event(id), "details"], queryFn: async () => (await getApi()).getEvent(id) });
+export const useEvents = () => useQuery({ queryKey: keys.events, queryFn: async () => (await getApi()).listEvents(), refetchInterval: aMinute });
+export const useEvent = (id: string) => useQuery({ queryKey: [...keys.event(id), "details"], queryFn: async () => (await getApi()).getEvent(id), refetchInterval: aMinute });
 export const useParticipants = (id: string) =>
   useQuery({ queryKey: keys.participants(id), queryFn: async () => (await getApi()).listParticipants(id), refetchInterval });
 export const useAttendance = (id: string) =>

@@ -38,7 +38,7 @@ export function EventForm({ event, onClose }: { event?: OpsEvent; onClose: () =>
           {several && <p className="text-sm text-muted sm:col-span-6">Attendance is taken twice a day: once in the morning, and again from the evening time.</p>}
           <Input className="sm:col-span-6" label="Venue" name="venue" defaultValue={event?.venue} error={errors.venue} />
           <Input className="sm:col-span-3" label="Registration capacity" name="capacity" inputMode="numeric" defaultValue={event?.capacity} error={errors.capacity} />
-          <Select className="sm:col-span-3" label="Status" name="status" defaultValue={event?.status ?? "DRAFT"} options={statusOptions} error={errors.status} />
+          <Select className="sm:col-span-3" label="Status" name="status" defaultValue={!event || event.autoStatus ? "AUTO" : event.status} options={statusOptions} error={errors.status} hint="Automatic opens the event at its start and closes it at its end. Anything else stays until you change it." />
         </div>
         <FormError>{failure}</FormError>
         <ModalActions>

@@ -15,11 +15,11 @@ const enabled = !isMock;
 
 export const useMe = (wanted = true) => useQuery({ queryKey: own("me"), queryFn: api.me, staleTime: Infinity, enabled: enabled && wanted });
 /** What anyone can see. Kept apart from "portal", because it never depends on who is asking. */
-export const usePublicEvents = () => useQuery({ queryKey: ["public", "events"], queryFn: api.publicEvents, enabled });
+export const usePublicEvents = () => useQuery({ queryKey: ["public", "events"], queryFn: api.publicEvents, refetchInterval: 2 * soon, enabled });
 export const usePublicEvent = (id: string) => useQuery({ queryKey: ["public", "event", id], queryFn: () => api.publicEvent(id), refetchInterval: 2 * soon, enabled });
 export const useDashboard = () => useQuery({ queryKey: own("dashboard"), queryFn: api.dashboard, refetchInterval: 2 * soon });
 export const usePortalEvent = (id: string) => useQuery({ queryKey: own("event", id), queryFn: () => api.event(id), refetchInterval: 2 * soon });
-export const useMyEvents = (wanted = true) => useQuery({ queryKey: own("my-events"), queryFn: api.myEvents, enabled: enabled && wanted });
+export const useMyEvents = (wanted = true) => useQuery({ queryKey: own("my-events"), queryFn: api.myEvents, refetchInterval: 2 * soon, enabled: enabled && wanted });
 export const usePayment = (id: string) => useQuery({ queryKey: own("event", id, "payment"), queryFn: () => api.payment(id), refetchInterval: soon });
 /** Asked for again whenever the last one is about to run out, while the page is on screen. Never kept. */
 export const usePass = (id: string) => useQuery({ queryKey: own("pass", id), queryFn: () => api.pass(id), refetchInterval: (query) => query.state.data ? query.state.data.refreshInMs + 150 : 3000, refetchOnWindowFocus: "always", staleTime: 0, gcTime: 0 });

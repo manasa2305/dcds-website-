@@ -1,4 +1,4 @@
-import { indiaDay } from "@/lib/utils/format";
+import { fromIndia, indiaDay } from "@/lib/utils/format";
 import { currentSession, isSame } from "@/lib/utils/sessions";
 import type { AttendanceMethod, CheckInResult, Distribution, Goodie, OpsEvent, Participant, ParticipantInput, Session, SessionUser } from "@/types";
 import type { EventOpsApi } from "../contract";
@@ -49,9 +49,17 @@ const peopleIn = (eventId: string) => db().participants.filter((p) => p.eventId 
 const issuedIn = (eventId: string) => db().distributions.filter((d) => d.eventId === eventId);
 const goodiesIn = (eventId: string) => db().goodies.filter((g) => g.eventId === eventId).map(withStock);
 
+/** As the database works it out. */
+function statusNow(event: StoredEvent): OpsEvent["status"] {
+  if (event.status !== "AUTO") return event.status;
+  const at = Date.now();
+  if (at < +fromIndia(event.date, event.startTime)) return "UPCOMING";
+  return at < +fromIndia(event.endDate ?? event.date, event.endTime) ? "LIVE" : "COMPLETED";
+}
+
 function withCounts(event: StoredEvent): OpsEvent {
   const people = peopleIn(event.id);
-  return { ...event, registeredCount: people.length, presentCount: people.filter((p) => p.attendance).length };
+  return { ...event, status: statusNow(event), autoStatus: event.status === "AUTO", registeredCount: people.length, presentCount: people.filter((p) => p.attendance).length };
 }
 
 function withStock(goodie: StoredGoodie): Goodie {
