@@ -99,13 +99,22 @@ The logo is drawn from `src/lib/mark.ts`, copied from the website, so its shape 
 On the overview it is also the attendance gauge: it fills from the core outwards as people arrive.
 Keep that effect to this one place, and the sign-in page's still version.
 
+## Byte
+
+The society's robot, on the participants' pages and both logins. The organisers' own pages stay without it.
+
+- `Byte` in `src/components/portal/Byte.tsx` is the moving robot: on the events page, the dashboard and beside the login forms. It looks at the field being filled in, hides in its hood while a password is typed, and thinks when a login fails. One to a page.
+- `ByteStill` is a picture of it, for a page with nothing else on it yet: `<Empty picture={<ByteStill pose="think" />}>`.
+- The 3D is `src/three`, from the website, and is fetched after the page has loaded. Phones, data saver, reduced motion and browsers without 3D keep the picture.
+- The pictures in `public/byte` show the same scene. Make them again after changing how Byte looks, or the swap will jump.
+
 ## Motion
 
 - Website easing `cubic-bezier(0.2, 0.8, 0.2, 1)`, 200 to 450ms. The mobile menu uses the website's `cubic-bezier(0.7, 0, 0.2, 1)`.
-- Only in answer to something: hover, a window opening, the gauge filling.
+- Only in answer to something: hover, a window opening, the gauge filling. Byte is the exception.
 - `prefers-reduced-motion` turns all of it off.
 
-Left out on purpose: the 3D canvas, the robot, the intro, smooth scrolling, films and the custom cursor.
+Left out on purpose: the intro, smooth scrolling, films and the custom cursor.
 
 ## Breakpoints
 

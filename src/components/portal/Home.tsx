@@ -11,6 +11,7 @@ import { Badge } from "../ops/ui/Badge";
 import { ButtonLink } from "../ops/ui/Button";
 import { Card, PageHeader } from "../ops/ui/Card";
 import { Empty, Loaded } from "../ops/ui/States";
+import { Byte, ByteStill } from "./Byte";
 import { Cover } from "./Events";
 import { needsPayment, PaymentBadge, PortalStatus, RegistrationBadge, ticketState } from "./labels";
 import { NotificationRow } from "./Messages";
@@ -54,7 +55,7 @@ export function MyEventCard({ item }: { item: MyEvent }) {
   );
 }
 const grid = "grid gap-4 md:grid-cols-2";
-const none = <Empty className="m-0" title="No registrations are linked to your account." action={<ButtonLink href="/" size="sm">See all events</ButtonLink>}>If you registered on VIT&apos;s site and an event is missing here, ask the organisers.</Empty>;
+const none = <Empty className="m-0" picture={<ByteStill pose="think" />} title="No registrations are linked to your account." action={<ButtonLink href="/" size="sm">See all events</ButtonLink>}>If you registered on VIT&apos;s site and an event is missing here, ask the organisers.</Empty>;
 
 export function MyEventsScreen() {
   const query = useMyEvents();
@@ -110,7 +111,11 @@ export function DashboardScreen() {
   const query = useDashboard();
   return (
     <>
-      <PageHeader title={`Welcome, ${me.name.split(" ")[0]}`} lead="Your events, tickets and what's new." />
+      {/* Byte looks over the top of whatever comes first. */}
+      <div className="relative flow-root">
+        <PageHeader title={`Welcome, ${me.name.split(" ")[0]}`} lead="Your events, tickets and what's new." />
+        <div className="absolute -top-8 right-2 bottom-0 w-72 overflow-hidden max-sm:hidden lg:-top-11 lg:right-8 lg:w-80"><Byte className="h-72 lg:h-80" /></div>
+      </div>
       <Loaded query={query}>
         {({ events, announcements, upcoming }) => {
           const active = events.filter((e) => e.registration.registrationStatus !== "CANCELLED");

@@ -13,6 +13,7 @@ import { ButtonLink } from "../ops/ui/Button";
 import { Card, PageHeader } from "../ops/ui/Card";
 import { SearchInput } from "../ops/ui/Input";
 import { Empty, Loaded } from "../ops/ui/States";
+import { Byte, ByteStill } from "./Byte";
 import { eventDates, eventTimes, Facts, Prose, Resources, Rules, ScheduleList, Timeline } from "./parts";
 import { PortalStatus, PriorityBadge, words } from "./labels";
 import { useViewer } from "./PortalShell";
@@ -89,11 +90,11 @@ function PublicNews({ list }: { list: PublicAnnouncement[] }) {
 
 function Welcome() {
   return (
-    <section className="relative mb-9 overflow-hidden rounded-card bg-obsidian px-6 py-10 text-white sm:px-10 sm:py-14">
-      <FilledPrint value={1} className="absolute top-1/2 -right-16 h-[190%] w-auto -translate-y-1/2 opacity-30 max-sm:opacity-20" />
-      <div className="relative">
-        <h1 className="display max-w-[12ch] text-[clamp(2.4rem,6vw,4.75rem)]">See what&apos;s on at DSCS.</h1>
-        <p className="mt-5 max-w-[46ch] text-lg text-silver">CTFs, workshops and talks by the Department Society of Cyber Security at VIT Chennai. Already registered? Log in for your ticket and updates.</p>
+    <section className="mb-9 grid items-center overflow-hidden rounded-card bg-[radial-gradient(90%_80%_at_72%_42%,#fff_0%,#f8f8f8_45%,#dcdcdc_100%)] lg:grid-cols-[1.15fr_1fr]">
+      <Byte hint className="h-72 sm:h-96 lg:order-2 lg:h-[min(40rem,calc(100dvh-8rem))]" />
+      <div className="px-6 pb-10 sm:px-10 lg:py-14 lg:pr-0">
+        <h1 className="display text-[clamp(2.4rem,6vw,5.25rem)] uppercase">See what&apos;s on at DSCS.</h1>
+        <p className="mt-6 max-w-[42ch] text-lg text-muted">CTFs, workshops and talks by the Department Society of Cyber Security at VIT Chennai. Already registered? Log in for your ticket and updates.</p>
       </div>
     </section>
   );
@@ -128,7 +129,7 @@ export function EventsScreen() {
               {shown.length ? <Days events={shown} mine={registered} />
               : <Card>{inView.length ? <Empty className="m-0" title="No events match.">Try another name or venue.</Empty>
                 : view === "past" ? <Empty className="m-0" title="No past events yet." />
-                : <Empty className="m-0" title="Nothing is coming up right now.">New events appear here as soon as the organisers publish them.</Empty>}</Card>}
+                : <Empty className="m-0" picture={<ByteStill pose="think" />} title="Nothing is coming up right now.">New events appear here as soon as the organisers publish them.</Empty>}</Card>}
               {view === "upcoming" && announcements.length > 0 && <Card title="From the society" className="mt-10"><PublicNews list={announcements} /></Card>}
             </>
           );

@@ -13,6 +13,7 @@ import { Card, PageHeader } from "../ops/ui/Card";
 import { SearchInput } from "../ops/ui/Input";
 import { Select } from "../ops/ui/Select";
 import { Empty, Loaded } from "../ops/ui/States";
+import { ByteStill } from "./Byte";
 import { options, PriorityBadge, words } from "./labels";
 import { AnnouncementRow, Prose } from "./parts";
 
@@ -35,7 +36,7 @@ export function AnnouncementsScreen() {
           <label className="flex min-h-11 items-center gap-2.5"><input type="checkbox" checked={unread} onChange={(e) => setUnread(e.target.checked)} className="size-5 accent-obsidian" />Unread only</label>
         </div>
         <Loaded query={query}>
-          {(all) => shown?.length ? <ul>{shown.map((a) => <AnnouncementRow key={a.id} announcement={a} />)}</ul> : <Empty title={all.length ? "No announcements match." : "Nothing has been announced yet."} />}
+          {(all) => shown?.length ? <ul>{shown.map((a) => <AnnouncementRow key={a.id} announcement={a} />)}</ul> : <Empty picture={!all.length && <ByteStill pose="idle" />} title={all.length ? "No announcements match." : "Nothing has been announced yet."} />}
         </Loaded>
       </Card>
     </>
@@ -104,7 +105,7 @@ export function NotificationsScreen() {
             const shown = notifications.filter((n) => !show || (show === "unread" ? !n.isRead : n.type === show));
             // Only kinds there are, so no choice leads to an empty list.
             const present = (Object.keys(kinds) as Notification["type"][]).filter((kind) => notifications.some((n) => n.type === kind));
-            if (!notifications.length) return <Empty title="Nothing here yet.">News about your registrations, payments and events appears here.</Empty>;
+            if (!notifications.length) return <Empty picture={<ByteStill pose="idle" />} title="Nothing here yet.">News about your registrations, payments and events appears here.</Empty>;
             return (
               <>
                 <div className="border-b border-line px-6 pt-5 pb-5"><Select label="Show" value={show} onChange={(e) => setShow(e.target.value)} options={[["", "All notifications"], ["unread", "Unread"], ...present.map((kind) => [kind, kinds[kind]] as const)]} className="max-w-64" /></div>
