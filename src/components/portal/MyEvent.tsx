@@ -7,7 +7,7 @@ import type { Announcement, Milestone, MyEvent, Registration, Resource } from "@
 import { ButtonLink } from "../ops/ui/Button";
 import { Card, PageHeader } from "../ops/ui/Card";
 import { Empty, Loaded } from "../ops/ui/States";
-import { Cover, teamWords, WhenAndWhere } from "./Events";
+import { Cover, EventArt, teamWords, WhenAndWhere } from "./Events";
 import { needsPayment, PaymentBadge, PortalStatus, RegistrationBadge } from "./labels";
 import { AnnouncementRow, Facts, Progress, Prose, Resources, Rules, ScheduleList, Timeline } from "./parts";
 import { Rings } from "./Rings";
@@ -82,14 +82,14 @@ export function MyEventScreen({ eventId }: { eventId: string }) {
         ].filter((entry) => Array.isArray(entry));
         return (
           <>
-            <div className="sticker relative mb-4 flex items-center gap-5 overflow-hidden p-4 sm:gap-8 sm:p-7">
-              {event.bannerUrl ? <Cover event={event} className="size-24 shrink-0 rounded-[14px] sm:size-40" /> : <Rings className="top-1/2 -right-44 w-[38rem] -translate-y-1/2 max-md:top-0 max-md:-right-72 max-md:opacity-45" />}
-              <div className="relative min-w-0 sm:py-5">
+            <div className="slab relative mb-4 flex items-center gap-5 overflow-hidden p-4 sm:gap-8 sm:p-7">
+              {event.bannerUrl ? <Cover event={event} className="size-24 shrink-0 rounded-[14px] sm:size-40" /> : <><Rings className="top-0 -right-72 w-[38rem] opacity-45 md:hidden" /><EventArt event={event} className="absolute inset-y-0 right-4 w-80 max-md:hidden" /></>}
+              <div className="relative z-[2] min-w-0 sm:py-5 md:max-w-[62%]">
                 <div className="on-black flex flex-wrap gap-2"><PortalStatus status={event.currentStatus} /><RegistrationBadge status={registration.registrationStatus} /></div>
                 <h1 className="display mt-4 text-[clamp(1.7rem,4.6vw,3.9rem)] [overflow-wrap:anywhere]">{event.name}</h1>
               </div>
             </div>
-            <nav aria-label="On this page" className="sticky top-[4.75rem] z-10 mb-5 w-fit max-w-full overflow-x-auto rounded-full bg-white p-1.5 shadow-(--cut) [scrollbar-width:none] sm:top-[5.25rem]">
+            <nav aria-label="On this page" className="sticky top-[4.75rem] z-10 mb-5 w-fit max-w-full overflow-x-auto rounded-full bg-white p-1.5 [scrollbar-width:none] sm:top-[5.25rem]">
               <ul className="flex gap-1">{nav.map(([id, label, more]) => <li key={id} className={more}><a href={`#${id}`} className="flex min-h-10 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors hover:bg-obsidian hover:text-white">{label}</a></li>)}</ul>
             </nav>
             <div className="grid items-start gap-4 lg:grid-cols-[1fr_25rem]">

@@ -32,7 +32,7 @@ export function LivePass({ eventId, name, code }: { eventId: string; name: strin
   const fresh = pass.data && (now ?? 0) < pass.dataUpdatedAt + pass.data.validForMs ? pass.data : undefined;
   return (
     <div className="rounded-card bg-obsidian p-5 text-white">
-      {fresh ? <div className="mx-auto max-w-72"><Code text={fresh.code} label={`QR pass for ${name}`} /></div> : (
+      {fresh ? <div className="mx-auto max-w-72"><div key={fresh.code} className="new-code"><Code text={fresh.code} label={`QR pass for ${name}`} /></div></div> : (
         <div role="status" className="mx-auto grid aspect-square max-w-72 place-items-center rounded-field border-[1.5px] border-dashed border-silver p-6 text-center">
           {pass.error ? <span>{messageOf(pass.error)} Trying again.</span> : pass.fetchStatus === "paused" ? "No internet. Your code comes back when you are online." : "Getting your code"}
         </div>

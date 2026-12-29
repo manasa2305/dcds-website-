@@ -17,7 +17,9 @@ import { NotificationRow } from "./Messages";
 import { eventDates, eventTimes, AnnouncementRow, Progress } from "./parts";
 import { useProfile } from "./PortalShell";
 import { Rings } from "./Rings";
-import { Sticker, WithSticker } from "./Stickers";
+import { ByteBeside } from "./ByteBeside";
+import { Slot } from "./stage/Slot";
+import type { SlotConfig } from "./stage/stage";
 
 const over = ({ event }: MyEvent) => ["COMPLETED", "CANCELLED"].includes(event.currentStatus);
 /** What is next comes first, then what is over, the latest first. */
@@ -56,7 +58,7 @@ export function MyEventCard({ item }: { item: MyEvent }) {
   );
 }
 const grid = "grid gap-4 md:grid-cols-2";
-const none = <WithSticker name="source"><Empty className="m-0" title="No registrations are linked to your account." action={<ButtonLink href="/" size="sm">See all events</ButtonLink>}>If you registered on VIT&apos;s site and an event is missing here, ask the organisers.</Empty></WithSticker>;
+const none = <ByteBeside pose="think"><Empty className="m-0" title="No registrations are linked to your account." action={<ButtonLink href="/" size="sm">See all events</ButtonLink>}>If you registered on VIT&apos;s site and an event is missing here, ask the organisers.</Empty></ByteBeside>;
 
 export function MyEventsScreen() {
   const query = useMyEvents();
@@ -68,13 +70,15 @@ export function MyEventsScreen() {
   );
 }
 
+const beside: SlotConfig = { form: "orbit", tone: "dark", flow: 0.6, ridge: { scale: 1.04, z: -1.4, tilt: 0.2, roll: 0.14 }, byte: { scale: 0.98, y: -0.02, turn: -0.3, pose: "present" } };
+
 /** The next event, with what matters most about it first. */
 function NextEvent({ item }: { item: MyEvent }) {
   const { event, registration } = item;
   return (
-    <section aria-label="Your next event" className="sticker relative grid md:grid-cols-[1fr_22rem]">
-      {!event.bannerUrl && <div aria-hidden className="absolute inset-0 overflow-hidden rounded-card"><Rings className="top-1/2 -right-20 w-[34rem] -translate-y-1/2 max-md:top-0 max-md:-right-60 max-md:opacity-45" /></div>}
-      <div className="relative flex min-w-0 flex-col items-start p-6 sm:p-9 lg:p-11">
+    <section aria-label="Your next event" className="slab relative grid md:grid-cols-[1fr_22rem]">
+      {!event.bannerUrl && <div aria-hidden className="absolute inset-0 overflow-hidden rounded-card md:hidden"><Rings className="top-0 -right-60 w-[34rem] opacity-45" /></div>}
+      <div className="relative z-[2] flex min-w-0 flex-col items-start p-6 sm:p-9 lg:p-11">
         <p className="text-silver">{event.currentStatus === "LIVE" ? "Happening now" : "Your next event"}</p>
         <h2 className="display mt-3 text-[clamp(2rem,4.6vw,3.9rem)] [overflow-wrap:anywhere]">{event.name}</h2>
         <p className="mt-4">{formatWeekday(event.eventDate)}, {eventDates(event)}, {eventTimes(event)}</p>
@@ -85,10 +89,8 @@ function NextEvent({ item }: { item: MyEvent }) {
         </div>
       </div>
       {event.bannerUrl ? <Cover event={event} className="min-h-44 rounded-t-card max-md:order-first md:rounded-l-none md:rounded-r-card" /> : (
-        // The flag stands up out of the sticker, over its top edge.
-        <div aria-hidden className="relative min-h-72 max-md:hidden">
-          <Sticker name="flag" sizes="280px" eager className="absolute right-10 -bottom-4 h-[calc(100%+3.5rem)] w-auto max-w-none rotate-3" />
-        </div>
+        // Byte stands up out of the panel, over its top edge.
+        <div className="relative min-h-80 max-md:hidden"><Slot config={beside} className="absolute inset-x-2 -top-14 -bottom-1" /></div>
       )}
     </section>
   );

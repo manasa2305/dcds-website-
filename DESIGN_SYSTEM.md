@@ -105,24 +105,31 @@ Keep that effect to this one place, and the sign-in page's still version.
 - Only in answer to something: hover, a window opening, the gauge filling.
 - `prefers-reduced-motion` turns all of it off.
 
-Left out on purpose: the 3D canvas, the robot (except on the participants' stickers), the intro, smooth scrolling, films and the custom cursor.
+Left out on purpose: the 3D canvas, the robot (except on the participants' side), the intro, smooth scrolling, films and the custom cursor.
 
 ## The participants' side
 
-The public pages and the participant portal use the tokens above, dressed as the society's sticker sheet.
-The rules are in `src/components/portal/portal.css`, all under `.portal`, so EventOps isn't affected.
+The public pages and the participant portal use the tokens above, with the website's live 3D behind the
+words. The styles are in `src/components/portal/portal.css`, all under `.portal`, so EventOps isn't affected.
 
-| Part | Look |
+One canvas (`portal/stage/Stage.tsx`, in the portal's layout) lies behind every page. A page puts an empty
+`<Slot config={...} />` where 3D belongs, and the canvas follows it. Its robot and lines come from the DSCS
+website's `src/three`, without the opening film, the team page and the showcase.
+
+| Motion | Where |
 | --- | --- |
-| Page | Grey backing paper, `#DEDEE4` in place of `studio` |
-| Card | White, 20px corners, a hairline cut line |
-| `.sticker` | Black face, 5px white border, cut line: menu bar, dates, next event, event banner |
-| `.shout` | White lettering with a black and a white border. Only for the line on the public page and beside the login forms. It needs its text again in `data-text` |
-| `.on-black` | Turns badges round for a black sticker |
-| `Rings` | Broken rings behind black stickers and events without a picture |
-| `Sticker` | The real stickers, from `stickers/black` in the website's repository. Decoration, never the only way something is said |
+| Byte puts itself together, once per visit | Public page |
+| The logo leaves the hoodie and opens into rings, with the scroll | Public page |
+| Byte follows the pointer and can be dragged round | Wherever it is |
+| Byte turns its back while a password is typed | Login, reset and invitation |
+| The logo's lines become a flag, helix, shield, signal or band, by the event's name | Events without a picture |
+| Titles widen, rings turn with the scroll, pictures open like an iris | All pages |
+| A ticket is printed as it opens, and a line crosses each new code | Ticket |
+| Signals run up into the logo | Footer |
 
-The stickers on the public page are stuck on once as it opens, and a mouse can move them about.
+- three.js is fetched only once a slot comes near the screen. A phone gets none on the dashboard, tickets or login.
+- With reduced motion everything stands still. Without WebGL, or with data saver, `stage/byte.webp` takes Byte's place.
+- A slot is never the only way something is said. Words that share its place need `relative z-[2]`.
 
 ## Breakpoints
 

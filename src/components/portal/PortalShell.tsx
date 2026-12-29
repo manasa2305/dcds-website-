@@ -3,17 +3,18 @@
 import { Bell, LogOut, Menu, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { ApiError, isMock } from "@/lib/api";
 import { useMe, useNotifications, usePortalAuth, useSignedIn } from "@/lib/hooks/portal";
 import { cx } from "@/lib/utils/cx";
 import type { Profile } from "@/types/portal";
-import { Mark } from "../ops/brand/Mark";
+import { Mark, Wordmark } from "../ops/brand/Mark";
 import { Button, ButtonLink } from "../ops/ui/Button";
 import { Empty, Failed } from "../ops/ui/States";
 import { FirstPasswordScreen } from "./Auth";
 import { Full, NeedsServer, PortalLogo } from "./Frame";
 import { Rings } from "./Rings";
+import { Signature } from "./Signature";
 import "./portal.css";
 
 const nav = [
@@ -55,8 +56,8 @@ function MobileMenu({ path, signOut }: { path: string; signOut: () => void }) {
         </div>
         <nav aria-label="Main" className="relative mt-auto pt-8">
           <ul>
-            {[...nav, ...more].map(([href, label]) => (
-              <li key={href} className="border-b border-white/20">
+            {[...nav, ...more].map(([href, label], i) => (
+              <li key={href} className="menu-row border-b border-white/20" style={{ "--i": i } as CSSProperties}>
                 <Link href={href} onClick={close} aria-current={isAt(path, href) ? "page" : undefined} className="display flex min-h-13 items-center justify-between py-2 text-[1.55rem] font-[420]! aria-[current=page]:font-[680]!">
                   {label}{isAt(path, href) && <span aria-hidden className="size-2.5 rounded-full bg-white" />}
                 </Link>
@@ -70,11 +71,11 @@ function MobileMenu({ path, signOut }: { path: string; signOut: () => void }) {
   );
 }
 
-/** The menu bar: the society's long sticker, floating over the page. */
+/** The menu bar, floating over the page. */
 function Bar({ children }: { children: ReactNode }) {
   return (
     <header className="portal-bar sticky top-0 z-20 px-2 pt-2 sm:px-4 sm:pt-3 lg:px-6">
-      <div className="sticker mx-auto flex max-w-[1208px] items-center gap-2 rounded-full! py-1.5 pr-2 pl-5 lg:pl-6">{children}</div>
+      <div className="slab mx-auto flex max-w-[1208px] items-center gap-2 rounded-full! py-2 pr-2.5 pl-5 lg:pl-6">{children}</div>
     </header>
   );
 }
@@ -128,12 +129,12 @@ function Page({ me, header, children }: { me: Profile | null; header: ReactNode;
       <div className="portal flex min-h-dvh flex-col">
         {header}
         <main id="main" className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-8 sm:px-6 lg:px-8 lg:py-12">{children}</main>
-        <footer className="relative mt-10 overflow-hidden bg-obsidian text-white">
-          <Rings className="top-1/2 -right-40 w-[40rem] -translate-y-1/2 opacity-30" />
-          <div className="relative mx-auto flex w-full max-w-[1240px] flex-wrap items-end justify-between gap-x-10 gap-y-7 px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-            <div>
-              <PortalLogo />
-              <p className="mt-6 text-sm text-silver">Department Society of Cyber Security, VIT Chennai. All times are Indian time.</p>
+        <footer className="relative z-[2] mt-10 overflow-hidden bg-obsidian text-white">
+          <div className="relative mx-auto flex w-full max-w-[1240px] flex-wrap items-end gap-x-12 gap-y-8 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+            <Signature className="h-40 w-auto shrink-0 lg:h-52" />
+            <div className="min-w-0 flex-1 basis-60">
+              <Wordmark className="h-8 w-auto lg:h-10" />
+              <p className="mt-5 text-sm text-silver">Department Society of Cyber Security, VIT Chennai. All times are Indian time.</p>
             </div>
             {!me && <Link href="/ops/login" className="link text-sm">Organiser sign-in</Link>}
           </div>

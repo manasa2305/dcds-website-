@@ -20,8 +20,8 @@ export function Ticket({ item }: { item: MyEvent }) {
   const days = { date: event.eventDate, endDate: event.endDate };
   const over = event.currentStatus === "COMPLETED" || event.currentStatus === "CANCELLED";
   return (
-    <section aria-label={`Ticket for ${event.name}`} className="overflow-hidden rounded-card bg-white">
-      <div className="relative m-1.5 overflow-hidden rounded-[15px] bg-obsidian p-5 text-white">
+    <section aria-label={`Ticket for ${event.name}`} className="ticket overflow-hidden rounded-card bg-white">
+      <div className="relative m-1.5 overflow-hidden rounded-[13px] bg-obsidian p-5 text-white">
         <Rings className="-top-28 -right-28 w-80 opacity-70" />
         <div className="relative">
           <div className="flex flex-wrap items-start justify-between gap-3"><p className="font-medium text-silver">Ticket</p><div className="on-black"><Badge tone={tone}>{label}</Badge></div></div>

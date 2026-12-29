@@ -56,7 +56,7 @@ export function LoginScreen({ side }: { side: keyof typeof sides }) {
   const ready = useReady();
   const { errors, failure, pending, formProps } = useForm(signInForm, ({ email, password }) => signIn(side, email, password, safeNext(query.get("next"))));
   return (
-    <Frame title={text.title} line={text.line} demo={side === "organiser"} art={side === "participant" ? "source" : undefined}>
+    <Frame title={text.title} line={text.line} demo={side === "organiser"} byte={side === "participant" ? "idle" : undefined}>
       {isMock ? <DemoSignIn /> : (
         <>
           <p className="mt-2 text-muted">{text.about}</p>
@@ -81,7 +81,7 @@ export function FirstPasswordScreen({ signOut }: { signOut: () => void }) {
   const { replaceTemporaryPassword } = usePortalAuth();
   const { errors, failure, pending, formProps } = useForm(newPasswordForm, ({ password }) => replaceTemporaryPassword(password));
   return (
-    <Frame title="Choose your own password" line="One step first." art="trust">
+    <Frame title="Choose your own password" line="One step first." byte="idle">
       <p className="mt-2 text-muted">The password you were sent is temporary. Choose one that only you know, and use it from now on.</p>
       <form {...formProps} className="mt-6 space-y-5">
         <Input label="New password" name="password" type="password" autoComplete="new-password" error={errors.password} hint="8 characters or more, with a letter and a number" />
@@ -110,7 +110,7 @@ export function ForgotScreen() {
     setSent(email);
   });
   return (
-    <Frame title="Reset your password" line="It happens." art="trust">
+    <Frame title="Reset your password" line="It happens." byte="think">
       {sent ? (
         // The same words whether or not there is an account, so nobody can find out who has one.
         <p role="status" className="mt-5">If <strong className="font-semibold [overflow-wrap:anywhere]">{sent}</strong> has an account, a link to choose a new password is on its way.</p>
@@ -152,7 +152,7 @@ export function ResetScreen({ invited = false }: { invited?: boolean }) {
     else location.replace("/portal/login?reset=1");
   });
   return (
-    <Frame title={invited ? "Set up your account" : "Choose a new password"} line={invited ? "Welcome to DSCS." : "Almost there."} art={invited ? "peer" : "trust"}>
+    <Frame title={invited ? "Set up your account" : "Choose a new password"} line={invited ? "Welcome to DSCS." : "Almost there."} byte={invited ? "wave" : "idle"}>
       {client === undefined ? <p role="status" className="mt-5 text-muted">Checking the link</p>
       : client === null ? (
         <>

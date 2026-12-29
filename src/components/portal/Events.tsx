@@ -17,7 +17,9 @@ import { eventDates, eventTimes, Facts, Prose, Resources, Rules, ScheduleList, T
 import { PortalStatus, PriorityBadge, words } from "./labels";
 import { useViewer } from "./PortalShell";
 import { Rings } from "./Rings";
-import { StickerSheet } from "./Stickers";
+import { MeetByte } from "./stage/MeetByte";
+import { Slot } from "./stage/Slot";
+import type { SlotConfig } from "./stage/stage";
 
 /**
  * An event's picture, or the society's logo and rings when it has none or it doesn't load. Organisers give any
@@ -25,13 +27,23 @@ import { StickerSheet } from "./Stickers";
  */
 export function Cover({ event, className }: { event: Pick<PublicEvent, "bannerUrl">; className?: string }) {
   return (
-    <div className={cx("relative overflow-hidden bg-obsidian text-white", className)}>
+    <div className={cx("cover relative overflow-hidden bg-obsidian text-white", className)}>
       <Rings className="top-1/2 left-1/2 aspect-square min-h-[135%] min-w-[135%] -translate-1/2" />
       <span className="absolute top-1/2 left-1/2 grid h-[46%] max-h-52 -translate-1/2 place-items-center rounded-full bg-obsidian p-[4%]"><Mark className="h-full w-auto" /></span>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {event.bannerUrl && <img key={event.bannerUrl} src={event.bannerUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="absolute inset-0 size-full object-cover" onError={(e) => (e.currentTarget.hidden = true)} />}
     </div>
   );
+}
+
+/** What the lines of the logo turn into for an event without a picture, as far as its name tells. */
+const shapes = [[/ctf|flag/i, "flag"], [/hack/i, "helix"], [/malware|defen[cs]e|security|forensic/i, "shield"], [/talk|career|speaker|panel/i, "signal"]] as const;
+const scenes = Object.fromEntries((["flag", "helix", "shield", "signal", "mobius"] as const).map((form) => [form, { form, tone: "dark", flow: 0.8, scrollTurn: 0.6, ridge: { scale: form === "shield" ? 0.86 : 0.78, turn: form === "flag" ? 0.1 : 0, tilt: form === "mobius" ? 0.5 : 0.08, ...((form === "helix" || form === "mobius") && { spin: 0.5 }) } } satisfies SlotConfig])) as Record<string, SlotConfig>;
+
+/** The one large picture on a page about an event: its own, or live 3D on black. */
+export function EventArt({ event, className }: { event: Pick<PublicEvent, "bannerUrl" | "name">; className?: string }) {
+  if (event.bannerUrl) return <Cover event={event} className={className} />;
+  return <div className={cx("bg-obsidian", className)}><Slot config={scenes[shapes.find(([words]) => words.test(event.name))?.[1] ?? "mobius"]} className="size-full" /></div>;
 }
 
 export const teamWords = (event: Pick<PublicEvent, "teamMin" | "teamMax">) => (event.teamMax === 1 ? "Individual" : event.teamMin === event.teamMax ? `Teams of ${event.teamMax}` : event.teamMin === 1 ? `Alone, or in a team of up to ${event.teamMax}` : `Teams of ${event.teamMin} to ${event.teamMax}`);
@@ -41,7 +53,7 @@ const isPast = (e: PublicEvent) => e.currentStatus === "COMPLETED" || (e.current
 
 function EventRow({ event, registered }: { event: PublicEvent; registered: boolean }) {
   return (
-    <article className="group relative flex overflow-hidden rounded-card bg-white transition-shadow hover:shadow-[0_0_0_2.5px_var(--color-obsidian)] max-sm:flex-col-reverse">
+    <article className="event-row group relative flex overflow-hidden rounded-card bg-white transition-shadow hover:shadow-[0_0_0_2.5px_var(--color-obsidian)] max-sm:flex-col-reverse">
       <div className="flex min-w-0 flex-1 flex-col p-5 sm:p-7">
         <p className="font-medium">{formatClock(event.startTime)}{event.endDate && event.endDate !== event.eventDate && `, until ${formatDayMonth(event.endDate)}`}</p>
         <h3 className="display mt-2 text-[clamp(1.35rem,2.4vw,1.9rem)] leading-[1.08]! [overflow-wrap:anywhere]"><Link href={`/portal/events/${event.id}`} className="after:absolute after:inset-0 after:rounded-card">{event.name}</Link></h3>
@@ -58,14 +70,14 @@ function EventRow({ event, registered }: { event: PublicEvent; registered: boole
   );
 }
 
-/** The days down the side, each on a sticker that stays in view, and what is on that day. */
+/** The days down the side, each on a block that stays in view, and what is on that day. */
 function Days({ events, mine }: { events: PublicEvent[]; mine: Set<string> }) {
   const days = [...new Set(events.map((e) => e.eventDate))];
   return (
     <ol>
       {days.map((day) => (
         <li key={day} className="grid items-start gap-x-7 gap-y-3 pb-9 last:pb-0 md:grid-cols-[9rem_1fr]">
-          <h2 className="sticker flex items-center gap-x-3 px-4 py-2.5 max-md:justify-self-start md:sticky md:top-24 md:block md:px-5 md:py-5">
+          <h2 className="slab z-[3] flex items-center gap-x-3 px-4 py-2.5 max-md:justify-self-start md:sticky md:top-24 md:block md:px-5 md:py-5">
             <span className="figure block text-[2rem] md:text-[3.6rem]">{Number(day.slice(8))}{" "}</span>
             <span className="leading-tight md:mt-2 md:block">
               <span className="block font-semibold">{formatDayMonth(day).replace(/\d+\s*/, "")}{day.slice(0, 4) !== today().slice(0, 4) && ` ${day.slice(0, 4)}`}{" "}</span>
@@ -94,15 +106,20 @@ function PublicNews({ list }: { list: PublicAnnouncement[] }) {
   );
 }
 
+/** The logo on Byte's hoodie comes loose as the page scrolls, and opens into rings around it. */
+const hero: SlotConfig = { form: "orbit", worn: "release", entrance: true, tone: "light", ridge: { scale: 1.16, z: -1.6, tilt: 0.2, roll: 0.12 }, byte: { scale: 0.92, y: -0.03, turn: -0.12 } };
+
 function Welcome() {
   return (
-    <section className="mb-12 grid items-center gap-x-6 gap-y-6 lg:mb-12 lg:grid-cols-[1fr_33rem]">
-      {/* Over the stickers where they meet, but a mouse still reaches them beside the words. */}
-      <div className="relative z-10 min-w-0">
-        <h1 data-text="See what's on at DSCS." className="display shout w-fit max-w-[9.5ch] text-[clamp(2.7rem,12vw,5.6rem)] lg:-mr-20">See what&apos;s on at DSCS.</h1>
+    <section data-zone className="hero mb-10 grid items-center gap-x-4 lg:-mt-12 lg:mb-6 lg:min-h-[min(46rem,88svh)] lg:grid-cols-[1.2fr_1fr]">
+      <div className="relative z-[2] min-w-0">
+        <h1 className="display text-[clamp(2.6rem,11.6vw,6rem)] whitespace-nowrap lg:text-[clamp(3.6rem,6.9vw,5.7rem)]"><span className="widen block">See what&apos;s </span><span className="widen block">on at DSCS.</span></h1>
         <p className="mt-6 max-w-[42ch] text-lg">CTFs, workshops and talks by the Department Society of Cyber Security at VIT Chennai. Already registered? Log in for your ticket and updates.</p>
       </div>
-      <StickerSheet className="mx-auto aspect-[1.1/1] w-full max-w-72 sm:max-w-md lg:max-w-none" />
+      <div className="byte-seat relative max-lg:mt-7 max-lg:mb-8">
+        <Slot config={hero} className="h-(--tall)" />
+        <MeetByte />
+      </div>
     </section>
   );
 }
@@ -119,8 +136,8 @@ export function EventsScreen() {
   return (
     <>
       {viewer ? <PageHeader title="All events" lead="Everything the society has coming up, and what it has done." /> : <Welcome />}
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div role="group" aria-label="Which events" className="flex gap-1 rounded-full bg-white p-1.5 shadow-(--cut)">
+      <div className="relative z-[2] mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div role="group" aria-label="Which events" className="flex gap-1 rounded-full bg-white p-1.5">
           {views.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)} className="min-h-10 rounded-full px-5 transition-colors hover:bg-wash aria-pressed:bg-obsidian aria-pressed:font-medium aria-pressed:text-white">{label}</button>)}
         </div>
         <SearchInput label="Find an event" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full sm:w-72" />
@@ -184,7 +201,7 @@ function Taking({ event }: { event: PublicEvent }) {
   const mine = useMyEvents(Boolean(viewer)).data?.find((item) => item.event.id === event.id);
   if (mine) {
     return (
-      <section className="sticker relative overflow-hidden p-6 sm:p-7">
+      <section className="slab relative z-[2] overflow-hidden p-6 sm:p-7">
         <Rings className="top-1/2 -right-20 w-80 -translate-y-1/2 opacity-60" />
         <div className="relative">
         <p className="display text-2xl">{mine.registration.registrationStatus === "CANCELLED" ? "Your registration was cancelled" : "You're registered"}</p>
@@ -209,12 +226,12 @@ function EventPage({ event, milestones, schedule, rules, resources, announcement
   return (
     <div className="grid items-start gap-x-10 gap-y-7 lg:grid-cols-[23rem_1fr]">
       <aside className="min-w-0 lg:sticky lg:top-24">
-        <Cover event={event} className="sticker aspect-square w-full max-lg:aspect-[2/1]" />
+        <EventArt event={event} className="aspect-square w-full rounded-card max-lg:aspect-[2/1]" />
         <div className="space-y-6 pt-6 max-lg:hidden"><Aside event={event} /></div>
       </aside>
       <div className="min-w-0">
         <PortalStatus status={event.currentStatus} />
-        <h1 className="display mt-4 text-[clamp(2.2rem,5vw,4.25rem)] [overflow-wrap:anywhere]">{event.name}</h1>
+        <h1 className="display relative z-[2] mt-4 text-[clamp(2.2rem,5vw,4.25rem)] [overflow-wrap:anywhere]">{event.name}</h1>
         <div className="mt-7"><WhenAndWhere event={event} /></div>
         <div className="mt-8 space-y-4">
           <Taking event={event} />

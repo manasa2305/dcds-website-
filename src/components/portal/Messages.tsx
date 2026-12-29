@@ -15,7 +15,7 @@ import { Select } from "../ops/ui/Select";
 import { Empty, Loaded } from "../ops/ui/States";
 import { options, PriorityBadge, words } from "./labels";
 import { AnnouncementRow, Prose } from "./parts";
-import { WithSticker } from "./Stickers";
+import { ByteBeside } from "./ByteBeside";
 
 export function AnnouncementsScreen() {
   const query = useAnnouncements();
@@ -105,7 +105,7 @@ export function NotificationsScreen() {
             const shown = notifications.filter((n) => !show || (show === "unread" ? !n.isRead : n.type === show));
             // Only kinds there are, so no choice leads to an empty list.
             const present = (Object.keys(kinds) as Notification["type"][]).filter((kind) => notifications.some((n) => n.type === kind));
-            if (!notifications.length) return <div className="p-6"><WithSticker name="source"><Empty className="m-0" title="Nothing here yet.">News about your registrations, payments and events appears here.</Empty></WithSticker></div>;
+            if (!notifications.length) return <div className="p-6"><ByteBeside pose="think"><Empty className="m-0" title="Nothing here yet.">News about your registrations, payments and events appears here.</Empty></ByteBeside></div>;
             return (
               <>
                 <div className="border-b border-line px-6 pt-5 pb-5"><Select label="Show" value={show} onChange={(e) => setShow(e.target.value)} options={[["", "All notifications"], ["unread", "Unread"], ...present.map((kind) => [kind, kinds[kind]] as const)]} className="max-w-64" /></div>
