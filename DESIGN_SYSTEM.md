@@ -105,7 +105,24 @@ Keep that effect to this one place, and the sign-in page's still version.
 - Only in answer to something: hover, a window opening, the gauge filling.
 - `prefers-reduced-motion` turns all of it off.
 
-Left out on purpose: the 3D canvas, the robot, the intro, smooth scrolling, films and the custom cursor.
+Left out on purpose: the 3D canvas, the robot (except on the participants' stickers), the intro, smooth scrolling, films and the custom cursor.
+
+## The participants' side
+
+The public pages and the participant portal use the tokens above, dressed as the society's sticker sheet.
+The rules are in `src/components/portal/portal.css`, all under `.portal`, so EventOps isn't affected.
+
+| Part | Look |
+| --- | --- |
+| Page | Grey backing paper, `#DEDEE4` in place of `studio` |
+| Card | White, 20px corners, a hairline cut line |
+| `.sticker` | Black face, 5px white border, cut line: menu bar, dates, next event, event banner |
+| `.shout` | White lettering with a black and a white border. Only for the line on the public page and beside the login forms. It needs its text again in `data-text` |
+| `.on-black` | Turns badges round for a black sticker |
+| `Rings` | Broken rings behind black stickers and events without a picture |
+| `Sticker` | The real stickers, from `stickers/black` in the website's repository. Decoration, never the only way something is said |
+
+The stickers on the public page are stuck on once as it opens, and a mouse can move them about.
 
 ## Breakpoints
 

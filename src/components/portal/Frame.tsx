@@ -5,6 +5,8 @@ import { Mark, Wordmark } from "../ops/brand/Mark";
 import { MockBanner } from "../ops/layout/OpsShell";
 import { ButtonLink } from "../ops/ui/Button";
 import { Empty } from "../ops/ui/States";
+import { Sticker, type StickerName } from "./Stickers";
+import "./portal.css";
 
 export function PortalLogo() {
   return (
@@ -16,7 +18,7 @@ export function PortalLogo() {
 }
 
 export function Full({ children }: { children: ReactNode }) {
-  return <main className="grid min-h-dvh place-items-center">{children}</main>;
+  return <main className="portal grid min-h-dvh place-items-center">{children}</main>;
 }
 
 /** Shown in place of the portal in demo mode, which has no participants, payments or progress to show truthfully. */
@@ -24,9 +26,29 @@ export function NeedsServer() {
   return <Full><Empty title="The participant portal needs the live server." action={<ButtonLink href="/ops/dashboard" variant="secondary" size="sm">Open the demo for organisers</ButtonLink>}>This site is running on demo data. Set NEXT_PUBLIC_API_MODE to live to use the portal.</Empty></Full>;
 }
 
-/** `demo` is for the one page that also works on demo data. */
-export function Frame({ title, line, demo, children }: { title: string; line: string; demo?: boolean; children: ReactNode }) {
+/** `demo` is for the one page that also works on demo data. Pages for participants have a sticker as their `art`. */
+export function Frame({ title, line, demo, art, children }: { title: string; line: string; demo?: boolean; art?: StickerName; children: ReactNode }) {
   if (isMock && !demo) return <NeedsServer />;
+  if (art) {
+    return (
+      <div className="portal min-h-dvh">
+        <MockBanner />
+        <div className="mx-auto grid min-h-dvh max-w-[1240px] gap-x-12 gap-y-6 px-4 py-4 max-lg:grid-rows-[auto_1fr] sm:px-6 sm:py-6 lg:grid-cols-[1.15fr_1fr] lg:px-8">
+          <div className="flex min-w-0 flex-col justify-between gap-6 lg:sticky lg:top-6 lg:h-[calc(100dvh-3rem)]">
+            <div className="sticker self-start rounded-full! py-2.5 pr-8 pl-6"><PortalLogo /></div>
+            <Sticker name={art} eager sizes="460px" className="h-auto min-h-0 w-auto max-w-[min(27rem,90%)] flex-1 -rotate-3 self-center object-contain max-lg:hidden" />
+            <p data-text={line} className="display shout max-w-[11.5ch] self-start text-[clamp(1.8rem,4vw,3.6rem)] max-lg:max-w-none">{line}</p>
+          </div>
+          <main className="grid lg:place-items-center">
+            <div className="w-full self-start rounded-card bg-white p-6 sm:p-10 lg:max-w-[30rem] lg:self-center">
+              <h1 className="display text-[clamp(1.6rem,2.6vw,2.1rem)]">{title}</h1>
+              {children}
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
   return (
     <>
     <MockBanner />

@@ -13,6 +13,7 @@ import { SearchInput } from "../../ops/ui/Input";
 import { Select } from "../../ops/ui/Select";
 import { Empty, Loaded } from "../../ops/ui/States";
 import { Table, type Column } from "../../ops/ui/Table";
+import { Sticker, WithSticker } from "../Stickers";
 import { statusOptions, TicketBadge } from "./shared";
 
 const columns: Column<Ticket>[] = [
@@ -33,10 +34,15 @@ export function SupportHome() {
   const tickets = useTickets();
   return (
     <>
+      <div className="flex items-end justify-between gap-10">
+      <div className="min-w-0 flex-1">
       <PageHeader title="Help & Support" lead="Choose what your problem is about and tell us what happened. The support team answers here, and you can follow your ticket at any time.">
         <ButtonLink href="/portal/support/tickets" variant="secondary">My tickets</ButtonLink>
         <ButtonLink href="/portal/support/new">Submit a ticket</ButtonLink>
       </PageHeader>
+      </div>
+      <Sticker name="peer" eager sizes="220px" className="relative -mt-4 -mb-9 h-auto w-52 shrink-0 rotate-6 max-md:hidden" />
+      </div>
       <div className="space-y-4">
         <Card title="What do you need help with?" flush>
           <Loaded query={home}>
@@ -77,7 +83,7 @@ export function MyTickets() {
       <Card flush className="[&>div]:pt-0!">
         <Loaded query={query}>
           {(all) => {
-            if (!all.length) return <Empty title="You haven't sent a ticket yet." action={<ButtonLink size="sm" href="/portal/support">Get help</ButtonLink>} />;
+            if (!all.length) return <div className="p-6"><WithSticker name="peer"><Empty className="m-0" title="You haven't sent a ticket yet." action={<ButtonLink size="sm" href="/portal/support">Get help</ButtonLink>} /></WithSticker></div>;
             const shown = all.filter((t) => (!status || t.status === status) && (!category || t.categoryId === category) && `${t.ticketNumber} ${t.subject}`.toLowerCase().includes(wanted)).sort((a, b) => Date.parse(b[sort]) - Date.parse(a[sort]));
             return (
               <>

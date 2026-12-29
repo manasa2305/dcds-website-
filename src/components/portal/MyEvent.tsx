@@ -10,6 +10,7 @@ import { Empty, Loaded } from "../ops/ui/States";
 import { Cover, teamWords, WhenAndWhere } from "./Events";
 import { needsPayment, PaymentBadge, PortalStatus, RegistrationBadge } from "./labels";
 import { AnnouncementRow, Facts, Progress, Prose, Resources, Rules, ScheduleList, Timeline } from "./parts";
+import { Rings } from "./Rings";
 import { Ticket } from "./Ticket";
 
 const mates = ({ registrationData: d, teamMates }: Registration) => [...(d.teamMembers ?? []).map((m) => m.name), ...teamMates];
@@ -81,20 +82,20 @@ export function MyEventScreen({ eventId }: { eventId: string }) {
         ].filter((entry) => Array.isArray(entry));
         return (
           <>
-            <div className="mb-6 flex items-center gap-5">
-              <Cover event={event} className="size-24 shrink-0 rounded-card sm:size-32" />
-              <div className="min-w-0">
-                <div className="flex flex-wrap gap-2"><PortalStatus status={event.currentStatus} /><RegistrationBadge status={registration.registrationStatus} /></div>
-                <h1 className="display mt-3 text-[clamp(1.7rem,3.6vw,3rem)] [overflow-wrap:anywhere]">{event.name}</h1>
+            <div className="sticker relative mb-4 flex items-center gap-5 overflow-hidden p-4 sm:gap-8 sm:p-7">
+              {event.bannerUrl ? <Cover event={event} className="size-24 shrink-0 rounded-[14px] sm:size-40" /> : <Rings className="top-1/2 -right-44 w-[38rem] -translate-y-1/2 max-md:top-0 max-md:-right-72 max-md:opacity-45" />}
+              <div className="relative min-w-0 sm:py-5">
+                <div className="on-black flex flex-wrap gap-2"><PortalStatus status={event.currentStatus} /><RegistrationBadge status={registration.registrationStatus} /></div>
+                <h1 className="display mt-4 text-[clamp(1.7rem,4.6vw,3.9rem)] [overflow-wrap:anywhere]">{event.name}</h1>
               </div>
             </div>
-            <nav aria-label="On this page" className="sticky top-16 z-10 -mx-4 mb-5 overflow-x-auto bg-studio px-4 py-2.5 [scrollbar-width:none] sm:-mx-6 sm:px-6">
-              <ul className="flex gap-1.5">{nav.map(([id, label, more]) => <li key={id} className={more}><a href={`#${id}`} className="flex min-h-10 items-center rounded-full bg-white px-4 text-sm whitespace-nowrap transition-colors hover:bg-obsidian hover:text-white">{label}</a></li>)}</ul>
+            <nav aria-label="On this page" className="sticky top-[4.75rem] z-10 mb-5 w-fit max-w-full overflow-x-auto rounded-full bg-white p-1.5 shadow-(--cut) [scrollbar-width:none] sm:top-[5.25rem]">
+              <ul className="flex gap-1">{nav.map(([id, label, more]) => <li key={id} className={more}><a href={`#${id}`} className="flex min-h-10 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors hover:bg-obsidian hover:text-white">{label}</a></li>)}</ul>
             </nav>
             <div className="grid items-start gap-4 lg:grid-cols-[1fr_25rem]">
               <div className="min-w-0 space-y-4 max-lg:order-2">
                 <Section id="overview">
-                  <section className="rounded-card bg-wash p-6">
+                  <section className="rounded-card bg-white p-6">
                     <h2 className="sr-only">Overview</h2>
                     <WhenAndWhere event={event} />
                     {event.description && <Prose className="mt-6">{event.description}</Prose>}

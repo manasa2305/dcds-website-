@@ -1,0 +1,143 @@
+/*
+ * The participants' side, dressed as the society's sticker sheet: grey backing paper, white
+ * die-cut borders and black faces. Everything is under .portal, so the organisers' side, which
+ * shares its cards, buttons and tokens, stays as it is.
+ */
+@layer theme, base, components, utilities;
+
+@layer components {
+  .portal {
+    /* The paper the stickers are on. Also behind sticky parts and the notches of a ticket. */
+    --color-studio: #dedee4;
+    --color-muted: #525257;
+    --radius-card: 20px;
+    --cut: 0 0 0 1px rgb(5 5 5 / 0.13);
+    background: var(--color-studio);
+  }
+  html:has(.portal) {
+    background: #dedee4;
+  }
+
+  /* Paper cards: the cut line only. */
+  .portal .rounded-card.bg-white {
+    box-shadow: var(--cut);
+  }
+
+  /* A black sticker: the face, its white border, and the line it is cut along. */
+  .sticker {
+    border: 5px solid #fff;
+    border-radius: calc(var(--radius-card) + 5px);
+    background: var(--color-obsidian);
+    background-clip: padding-box;
+    color: #fff;
+    box-shadow: var(--cut);
+  }
+
+  /* Badges and other parts made for white, on a black sticker. */
+  .on-black {
+    --color-obsidian: #fff;
+    --color-white: #050505;
+    --color-wash: #363636;
+  }
+
+  .sticker-art {
+    filter: drop-shadow(0 0 0.6px rgb(5 5 5 / 0.6));
+  }
+
+  /*
+   * Lettering cut out as a sticker: white on black, with a white border round the whole. Each
+   * border is a layer of its own under the words, so one line never covers the next. They are
+   * rings of shadows, because an outline on text has spikes at sharp corners.
+   */
+  .shout {
+    position: relative;
+    z-index: 0;
+    padding: 0.24em;
+    color: #fff;
+    letter-spacing: -0.02em;
+    line-height: 1.08;
+    word-spacing: 0.12em;
+  }
+  .shout::before,
+  .shout::after {
+    content: attr(data-text);
+    content: attr(data-text) / "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    padding: inherit;
+    text-shadow:
+      calc(var(--r) * 1.000) calc(var(--r) * 0), calc(var(--r) * 0.975) calc(var(--r) * 0.223), calc(var(--r) * 0.901) calc(var(--r) * 0.434), calc(var(--r) * 0.782) calc(var(--r) * 0.623),
+      calc(var(--r) * 0.623) calc(var(--r) * 0.782), calc(var(--r) * 0.434) calc(var(--r) * 0.901), calc(var(--r) * 0.223) calc(var(--r) * 0.975), calc(var(--r) * 0) calc(var(--r) * 1.000),
+      calc(var(--r) * -0.223) calc(var(--r) * 0.975), calc(var(--r) * -0.434) calc(var(--r) * 0.901), calc(var(--r) * -0.623) calc(var(--r) * 0.782), calc(var(--r) * -0.782) calc(var(--r) * 0.623),
+      calc(var(--r) * -0.901) calc(var(--r) * 0.434), calc(var(--r) * -0.975) calc(var(--r) * 0.223), calc(var(--r) * -1.000) calc(var(--r) * 0), calc(var(--r) * -0.975) calc(var(--r) * -0.223),
+      calc(var(--r) * -0.901) calc(var(--r) * -0.434), calc(var(--r) * -0.782) calc(var(--r) * -0.623), calc(var(--r) * -0.623) calc(var(--r) * -0.782), calc(var(--r) * -0.434) calc(var(--r) * -0.901),
+      calc(var(--r) * -0.223) calc(var(--r) * -0.975), calc(var(--r) * 0) calc(var(--r) * -1.000), calc(var(--r) * 0.223) calc(var(--r) * -0.975), calc(var(--r) * 0.434) calc(var(--r) * -0.901),
+      calc(var(--r) * 0.623) calc(var(--r) * -0.782), calc(var(--r) * 0.782) calc(var(--r) * -0.623), calc(var(--r) * 0.901) calc(var(--r) * -0.434), calc(var(--r) * 0.975) calc(var(--r) * -0.223);
+  }
+  .shout::before {
+    --r: 0.225em;
+    filter: drop-shadow(0 0 0.6px rgb(5 5 5 / 0.6));
+  }
+  .shout::after {
+    --r: 0.145em;
+    color: var(--color-obsidian);
+  }
+
+  /* The loose stickers at the top of the public page. A mouse can pick them up. */
+  .loose {
+    position: absolute;
+    rotate: var(--turn, 0deg);
+    translate: var(--x, 0) var(--y, 0);
+    transition: scale 0.25s var(--ease-dscs);
+    animation: stick 0.5s var(--at, 0s) cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+  }
+  .loose img {
+    display: block;
+    width: 100%;
+    height: auto;
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .loose {
+      cursor: grab;
+    }
+    .loose:hover {
+      scale: 1.03;
+    }
+    .loose[data-held] {
+      cursor: grabbing;
+      scale: 1.06;
+    }
+    .loose[data-held] .sticker-art {
+      filter: drop-shadow(0 0 0.6px rgb(5 5 5 / 0.6)) drop-shadow(0 14px 14px rgb(5 5 5 / 0.28));
+    }
+  }
+
+  /* The menu bar floats. Pages fade out behind it instead of showing above it. */
+  .portal-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -0.5rem;
+    z-index: -1;
+    background: linear-gradient(var(--color-studio) 55%, transparent);
+    pointer-events: none;
+  }
+}
+
+@keyframes stick {
+  from {
+    opacity: 0;
+    scale: 1.25;
+  }
+}
+
+/* Outside the layers, because the shared page and card titles set their size with a utility. */
+.portal main header h1.display {
+  font-size: clamp(2.1rem, 4.4vw, 3.4rem);
+}
+.portal main section > header h2 {
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
+}
