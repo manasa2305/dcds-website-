@@ -9,6 +9,7 @@ import { SessionList } from "../ops/attendance/AttendanceStatus";
 import { needsPayment, ticketState } from "./labels";
 import { LivePass } from "./LivePass";
 import { eventDates, eventTimes } from "./parts";
+import { Rings } from "./Rings";
 
 const Line = ({ label, children }: { label: string; children: string }) => <div className="min-w-0"><dt className="text-sm text-muted">{label}</dt><dd className="font-medium [overflow-wrap:anywhere]">{children}</dd></div>;
 
@@ -19,11 +20,16 @@ export function Ticket({ item }: { item: MyEvent }) {
   const days = { date: event.eventDate, endDate: event.endDate };
   const over = event.currentStatus === "COMPLETED" || event.currentStatus === "CANCELLED";
   return (
-    <section aria-label={`Ticket for ${event.name}`} className="overflow-hidden rounded-card bg-white">
-      <div className="p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3"><p className="text-sm font-medium text-muted">Ticket</p><Badge tone={tone}>{label}</Badge></div>
-        <h2 className="mt-2 text-2xl leading-tight font-semibold [overflow-wrap:anywhere]">{event.name}</h2>
-        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4">
+    <section aria-label={`Ticket for ${event.name}`} className="ticket overflow-hidden rounded-card bg-white">
+      <div className="relative m-1.5 overflow-hidden rounded-[13px] bg-obsidian p-5 text-white">
+        <Rings className="-top-28 -right-28 w-80 opacity-70" />
+        <div className="relative">
+          <div className="flex flex-wrap items-start justify-between gap-3"><p className="font-medium text-silver">Ticket</p><div className="on-black"><Badge tone={tone}>{label}</Badge></div></div>
+          <h2 className="display mt-9 text-[1.7rem] leading-[1.05]! [overflow-wrap:anywhere]">{event.name}</h2>
+        </div>
+      </div>
+      <div className="p-6 pt-4">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
           <Line label="Name">{r.fullName}</Line><Line label="Registration number">{r.registrationNumber}</Line>
           <Line label="Date">{eventDates(event)}</Line><Line label="Time">{eventTimes(event)}</Line>
           <Line label="Venue">{event.venue}</Line>

@@ -15,6 +15,7 @@ import { Select } from "../ops/ui/Select";
 import { Empty, Loaded } from "../ops/ui/States";
 import { options, PriorityBadge, words } from "./labels";
 import { AnnouncementRow, Prose } from "./parts";
+import { ByteBeside } from "./ByteBeside";
 
 export function AnnouncementsScreen() {
   const query = useAnnouncements();
@@ -56,7 +57,7 @@ export function AnnouncementScreen({ id }: { id: string }) {
         {(a) => (
           <article className="rounded-card bg-white p-6 sm:p-9">
             <div className="flex flex-wrap gap-2"><Badge>{words(a.category)}</Badge><PriorityBadge priority={a.priority} /></div>
-            <h1 className="display mt-4 text-[clamp(1.7rem,3vw,2.5rem)] [overflow-wrap:anywhere]">{a.title}</h1>
+            <h1 className="display mt-4 text-[clamp(1.9rem,4vw,3.1rem)] [overflow-wrap:anywhere]">{a.title}</h1>
             <p className="mt-3 text-muted">{a.eventName ?? "All events"} · <time dateTime={a.publishedAt}>{formatDateTime(a.publishedAt)}</time></p>
             <Prose className="mt-7 text-[1.05rem]">{a.content}</Prose>
             {a.eventId && <ButtonLink variant="secondary" href={`/portal/events/${a.eventId}`} className="mt-8">See the event</ButtonLink>}
@@ -104,7 +105,7 @@ export function NotificationsScreen() {
             const shown = notifications.filter((n) => !show || (show === "unread" ? !n.isRead : n.type === show));
             // Only kinds there are, so no choice leads to an empty list.
             const present = (Object.keys(kinds) as Notification["type"][]).filter((kind) => notifications.some((n) => n.type === kind));
-            if (!notifications.length) return <Empty title="Nothing here yet.">News about your registrations, payments and events appears here.</Empty>;
+            if (!notifications.length) return <div className="p-6"><ByteBeside pose="think"><Empty className="m-0" title="Nothing here yet.">News about your registrations, payments and events appears here.</Empty></ByteBeside></div>;
             return (
               <>
                 <div className="border-b border-line px-6 pt-5 pb-5"><Select label="Show" value={show} onChange={(e) => setShow(e.target.value)} options={[["", "All notifications"], ["unread", "Unread"], ...present.map((kind) => [kind, kinds[kind]] as const)]} className="max-w-64" /></div>
