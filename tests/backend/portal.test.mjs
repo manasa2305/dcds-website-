@@ -98,7 +98,7 @@ describe("participant accounts", () => {
 
   test("a forgotten password can be replaced with the link in the email", async () => {
     const who = await participant();
-    await fetch(`${process.env.MAILBOX_URL}/api/v1/messages`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: "{}" });
+    // Never empty the mailbox: the files run side by side and share it. This address is new, so its only email is this one.
     assert.ifError((await direct().auth.resetPasswordForEmail(who.email, { redirectTo: "http://localhost:3000/portal/reset-password" })).error);
     const landed = (await fetch(await linkFor(who.email), { redirect: "manual" })).headers.get("location");
     assert.match(landed, /^http:\/\/localhost:3000\/portal\/reset-password#/);

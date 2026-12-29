@@ -4,7 +4,7 @@ import { before, describe, test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 import * as p from "../../src/types/portal.ts";
 import * as s from "../../src/types/schemas.ts";
-import { eventInput, make, participant, participantInput, world } from "./helpers.mjs";
+import { assign, eventInput, make, participant, participantInput, world } from "./helpers.mjs";
 
 const inDays = (n) => new Date(Date.now() + 5.5 * 36e5 + n * 864e5).toISOString().slice(0, 10);
 const from = (hours) => new Date(Date.now() + hours * 36e5).toISOString();
@@ -62,12 +62,16 @@ describe("events follow their date and times", () => {
   });
 
   test("the count of events in progress follows them too", async () => {
-    const count = async () => (await w.admin.api("GET", "/api/dashboard/stats")).data.activeEvents;
-    const before = await count();
-    await create({ date: tomorrow });
-    assert.equal(await count(), before);
-    await create({ date: today });
-    assert.equal(await count(), before + 1);
+    // Asked by a staff member, whose figures hold only their own events. An admin's hold every event, also those that the other files are making meanwhile.
+    const count = async (...events) => {
+      await assign(w.admin, w.staff, ...events);
+      return (await w.staff.api("GET", "/api/dashboard/stats")).data.activeEvents;
+    };
+    assert.equal(await count(w.event), 1);
+    const later = await create({ date: tomorrow });
+    assert.equal(await count(w.event, later), 1);
+    const running = await create({ date: today });
+    assert.equal(await count(w.event, later, running), 2);
   });
 });
 
