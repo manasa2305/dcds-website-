@@ -11,7 +11,7 @@ import { Badge } from "../ops/ui/Badge";
 import { ButtonLink } from "../ops/ui/Button";
 import { Card, PageHeader } from "../ops/ui/Card";
 import { Empty, Loaded } from "../ops/ui/States";
-import { Byte, ByteStill } from "./Byte";
+import { ByteHolding, ByteStill } from "./Byte";
 import { Cover } from "./Events";
 import { needsPayment, PaymentBadge, PortalStatus, RegistrationBadge, ticketState } from "./labels";
 import { NotificationRow } from "./Messages";
@@ -19,6 +19,8 @@ import { eventDates, eventTimes, AnnouncementRow, Progress } from "./parts";
 import { useProfile } from "./PortalShell";
 
 const over = ({ event }: MyEvent) => ["COMPLETED", "CANCELLED"].includes(event.currentStatus);
+/** Still to come, or happening now. */
+const ahead = (item: MyEvent) => item.registration.registrationStatus !== "CANCELLED" && !over(item);
 /** What is next comes first, then what is over, the latest first. */
 const inOrder = (items: MyEvent[]) => [...items].sort((a, b) => Number(over(a)) - Number(over(b)) || (over(a) ? -1 : 1) * a.event.eventDate.localeCompare(b.event.eventDate));
 
@@ -111,15 +113,15 @@ export function DashboardScreen() {
   const query = useDashboard();
   return (
     <>
-      {/* Byte looks over the top of whatever comes first. */}
-      <div className="relative flow-root">
+      {/* Byte holds up the card that comes first, if there is one. */}
+      <div className="relative flow-root sm:pr-72 lg:pr-96">
         <PageHeader title={`Welcome, ${me.name.split(" ")[0]}`} lead="Your events, tickets and what's new." />
-        <div className="absolute -top-8 right-2 bottom-0 w-72 overflow-hidden max-sm:hidden lg:-top-11 lg:right-8 lg:w-80"><Byte className="h-72 lg:h-80" /></div>
+        {query.data?.events.some(ahead) && <ByteHolding className="right-0 w-88 max-sm:hidden lg:w-96 xl:w-104" />}
       </div>
       <Loaded query={query}>
         {({ events, announcements, upcoming }) => {
           const active = events.filter((e) => e.registration.registrationStatus !== "CANCELLED");
-          const current = inOrder(active.filter((e) => !over(e)));
+          const current = inOrder(active.filter(ahead));
           const todo = current.filter(needsPayment);
           const next = current.find((e) => e.event.currentStatus === "LIVE") ?? current[0];
           return (

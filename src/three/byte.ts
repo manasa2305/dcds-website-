@@ -10,7 +10,7 @@ import { createTurn } from "./turn";
  * files. Left out are the opening film, the logo that leaves the hoodie, and the body under the clothes, which never shows here.
  * New here: it looks at the field being filled in, and hides in its hood while someone types a password.
  */
-export type Pose = "idle" | "wave" | "think";
+export type Pose = "idle" | "wave" | "think" | "hold";
 export type Robot = { pose: (next: Pose) => void; flip: () => void; stop: () => void };
 
 /* ---------- Form ---------- */
@@ -107,6 +107,8 @@ const POSES: Record<Pose, { near: Arm; far: Arm; nod: number; tilt: number }> = 
   idle: { near: rest, far: rest, nod: 0, tilt: 0 },
   wave: { near: rest, far: { lift: 0.3, out: 0.38, bend: 0.25, fold: 2.3 }, nod: -0.03, tilt: 0.11 },
   think: { near: { lift: 0.62, out: 0.12, bend: 1.72, fold: -0.42 }, far: { lift: 0.42, out: 0.16, bend: 1.3, fold: -0.95 }, nod: 0.1, tilt: -0.13 },
+  // Its hands are put on the edge in `grab`.
+  hold: { near: rest, far: rest, nod: 0.06, tilt: 0.05 },
 };
 
 /* ---------- Putting it together ---------- */
@@ -184,7 +186,7 @@ function build() {
     mesh(hand, palm, ceramic, {}, true);
     [-0.047, -0.016, 0.016, 0.047].forEach((x, i) => finger(hand, x, -0.072, x * 2.2, 0.2 + i * 0.02, i === 0 || i === 3 ? 0.88 : 1));
     finger(group(hand, { at: [-side * 0.052, 0.025, 0.012], turn: [-0.25, 0, -side * 0.75] }), 0, 0, 0, 0.16, 0.95);
-    return { shoulder, elbow };
+    return { shoulder, elbow, hand };
   };
   const near = arm(-1);
   const far = arm(1);
@@ -205,7 +207,7 @@ function build() {
   mesh(float, skin(hipShape), ceramic, { at: [0, -0.76, 0] }, true);
   mesh(float, ring, silver, { at: [0, -1.3, 0], turn: flat, size: 0.125 });
 
-  return { root, float, torso, neck, near, far, collar, hood: wear.hood as ReturnType<typeof hoodGeometry>, face: face.uniforms };
+  return { root, skin: [ceramic, joint], float, torso, neck, near, far, collar, hood: wear.hood as ReturnType<typeof hoodGeometry>, face: face.uniforms };
 }
 
 /** A photographic studio in greyscale: soft boxes against a dark room, for crisp chrome. */
@@ -243,14 +245,17 @@ const GREETING = 3.2;
 const HACKER = { shown: 1.7, breaks: 0.32 };
 const SHOULDER = { near: new THREE.Vector3(-0.6, 0.3, 0), far: new THREE.Vector3(0.6, 0.3, 0) };
 const NECK = 0.66;
+/** Holding the edge of a card: how far in front of Byte the card is, where the wrists are from the middle of its edge, and how the hands lie over it. */
+const CARD = { z: 0.56, wrist: new THREE.Vector3(0.8, 0.1, 0.09), below: 0.62, elbows: new THREE.Vector3(0, -1, -0.25), lean: -0.42, spread: 0.12 };
 /** Byte's size when the shorter side of its place is 1, with room for the hood and a raised hand. The still pictures in public/byte are framed the same way. */
 const SIZE = 0.3;
 
 /**
  * Starts Byte on a canvas that fills `host`. It rests while it can't be seen.
+ * With `edge` it stands behind a card and holds it: the card's top is that far down the canvas, from 0 to 1. The card itself is the page's own.
  * Throws when this browser has no graphics card to draw it with, and the still picture stays.
  */
-export function startByte(host: HTMLElement, canvas: HTMLCanvasElement, { pose: first, facing, greets, onReady }: { pose: Pose; facing: number; greets: boolean; onReady: () => void }): Robot {
+export function startByte(host: HTMLElement, canvas: HTMLCanvasElement, { pose: first, facing, greets, edge: cardAt, onReady }: { pose: Pose; facing: number; greets: boolean; edge?: number; onReady: () => void }): Robot {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, failIfMajorPerformanceCaveat: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -274,6 +279,37 @@ export function startByte(host: HTMLElement, canvas: HTMLCanvasElement, { pose: 
   const byte = build();
   scene.add(byte.root);
   const turn = createTurn();
+  // Can't be seen, and hides whatever is behind it, so the page's card shows through there.
+  const card = cardAt === undefined ? null : mesh(scene, new THREE.PlaneGeometry(40, 20).translate(0, -10, 0), new THREE.MeshBasicMaterial({ colorWrite: false }));
+  /** The sleeves come up from behind the card, and would show through the front of it: clothes end at its edge, and hands don't. */
+  const above = new THREE.Plane(new THREE.Vector3(0, 1, 0));
+  if (card) {
+    card.renderOrder = -1;
+    renderer.localClippingEnabled = true;
+    const bare = new Set<unknown>(byte.skin);
+    byte.root.traverse((part) => {
+      if (part instanceof THREE.Mesh && !bare.has(part.material)) (part.material as THREE.Material).clippingPlanes = [above];
+    });
+    // These hands have their thumbs on the outside when the palms face Byte.
+    for (const { hand } of [byte.near, byte.far]) hand.scale.x *= -1;
+  }
+  const wrist = new THREE.Vector3();
+  const [flat, held] = [new THREE.Quaternion(), new THREE.Quaternion()];
+  const lie = new THREE.Euler();
+  /** Both hands on the card, wherever breathing and looking around have moved the shoulders. */
+  function grab(edge: THREE.Object3D) {
+    byte.root.updateMatrixWorld(true);
+    for (const [side, sign] of [["near", -1], ["far", 1]] as const) {
+      const { shoulder, elbow, hand } = byte[side];
+      wrist.copy(CARD.wrist).multiplyScalar(byte.root.scale.x);
+      wrist.x *= sign;
+      byte.torso.worldToLocal(wrist.add(edge.position));
+      reach(shoulder, elbow, SHOULDER[side], wrist, sign, 1, CARD.below, CARD.elbows);
+      shoulder.updateWorldMatrix(false, true);
+      flat.setFromEuler(lie.set(CARD.lean, Math.PI, sign * CARD.spread, "XYZ"));
+      hand.quaternion.copy(elbow.getWorldQuaternion(held).invert().multiply(flat));
+    }
+  }
 
   let pose = first;
   const arms = { near: { ...POSES[first].near }, far: { ...POSES[first].far } };
@@ -317,7 +353,7 @@ export function startByte(host: HTMLElement, canvas: HTMLCanvasElement, { pose: 
     look.x = damp(look.x, gaze.x, 5, dt);
     look.y = damp(look.y, gaze.y, 5, dt);
 
-    const turned = turn.advance(dt, false, shy);
+    const turned = card ? 0 : turn.advance(dt, false, shy);
     byte.root.rotation.set(turn.tilt, facing + turned, 0);
     const breath = Math.sin(time * 1.35);
     byte.float.position.y = breath * 0.022;
@@ -333,6 +369,8 @@ export function startByte(host: HTMLElement, canvas: HTMLCanvasElement, { pose: 
       byte[side].shoulder.rotation.set(-arm.lift, 0, sign * arm.out + breath * 0.018 * sign);
       byte[side].elbow.rotation.set(-arm.bend, 0, sign * (arm.fold + (sign > 0 ? waving : 0)));
     }
+
+    if (card) grab(card);
 
     // Hood: reach for its edge, carry it over, let go.
     if (hood.clock < 0 && shy !== hood.up > 0.5) Object.assign(hood, { clock: 0, goingUp: shy });
@@ -405,6 +443,11 @@ export function startByte(host: HTMLElement, canvas: HTMLCanvasElement, { pose: 
     const side = (Math.min(w, h) / h) * tall;
     byte.root.scale.setScalar(side * SIZE);
     byte.root.position.set(0, side * -0.02, 0.4);
+    if (card && cardAt !== undefined) {
+      const z = byte.root.position.z + CARD.z * byte.root.scale.x;
+      card.position.set(0, (0.5 - cardAt) * tall * (1 - z / camera.position.z), z);
+      above.constant = -card.position.y;
+    }
     if (ready) renderer.render(scene, camera);
   };
 
@@ -432,13 +475,13 @@ export function startByte(host: HTMLElement, canvas: HTMLCanvasElement, { pose: 
   }, { ...listen, passive: true });
   host.addEventListener("pointerdown", (e) => {
     turn.dragged = false;
-    if (!e.isPrimary || e.button || !touches(e, 1.45)) return;
+    if (card || !e.isPrimary || e.button || !touches(e, 1.45)) return;
     grip = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp };
     host.setPointerCapture(e.pointerId);
   }, listen);
   host.addEventListener("pointermove", (e) => {
     if (!grip) {
-      host.style.cursor = touches(e, 1.45) ? "grab" : "";
+      host.style.cursor = !card && touches(e, 1.45) ? "grab" : "";
       return;
     }
     const [dx, dy] = [e.clientX - grip.x, e.clientY - grip.y];

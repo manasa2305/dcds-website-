@@ -103,7 +103,8 @@ Keep that effect to this one place, and the sign-in page's still version.
 
 The society's robot, on the participants' pages and both logins. The organisers' own pages stay without it.
 
-- `Byte` in `src/components/portal/Byte.tsx` is the moving robot: on the events page, the dashboard and beside the login forms. It looks at the field being filled in, hides in its hood while a password is typed, and thinks when a login fails. One to a page.
+- `Byte` in `src/components/portal/Byte.tsx` is the moving robot: on the events page and beside the login forms. It looks at the field being filled in, hides in its hood while a password is typed, and thinks when a login fails. One to a page.
+- `ByteHolding` stands behind the first card of the dashboard and holds its top edge. In the 3D an unseen card hides what is behind the real one, so only the fingers lie over it.
 - `ByteStill` is a picture of it, for a page with nothing else on it yet: `<Empty picture={<ByteStill pose="think" />}>`.
 - The 3D is `src/three`, from the website, and is fetched after the page has loaded. Phones, data saver, reduced motion and browsers without 3D keep the picture.
 - The pictures in `public/byte` show the same scene. Make them again after changing how Byte looks, or the swap will jump.

@@ -147,15 +147,16 @@ const lowerDir = new THREE.Vector3();
 const qa = new THREE.Quaternion();
 const qb = new THREE.Quaternion();
 
-/** Bend an arm so its hand lands on `target`, blended over the current pose by `weight`. */
-export function reach(shoulder: THREE.Object3D, elbow: THREE.Object3D, from: THREE.Vector3, target: THREE.Vector3, side: 1 | -1, weight: number) {
+/** Bend an arm so its hand lands on `target`, blended over the current pose by `weight`. `lower` is how far below the elbow the target is met, and `bend` is where the elbow points. */
+export function reach(shoulder: THREE.Object3D, elbow: THREE.Object3D, from: THREE.Vector3, target: THREE.Vector3, side: 1 | -1, weight: number, lower = LOWER, bend?: THREE.Vector3) {
   toHand.copy(target).sub(from);
-  const d = Math.min(UPPER + LOWER - 0.01, Math.max(LOWER - UPPER + 0.06, toHand.length()));
+  const d = Math.min(UPPER + lower - 0.01, Math.max(lower - UPPER + 0.06, toHand.length()));
   toHand.normalize();
   // Elbows point out to the sides and slightly forward, clear of the body.
-  pole.set(side, 0.05, 0.3);
+  if (bend) pole.copy(bend);
+  else pole.set(side, 0.05, 0.3);
   pole.addScaledVector(toHand, -pole.dot(toHand)).normalize();
-  const cos = (UPPER ** 2 + d ** 2 - LOWER ** 2) / (2 * UPPER * d);
+  const cos = (UPPER ** 2 + d ** 2 - lower ** 2) / (2 * UPPER * d);
   const sin = Math.sqrt(Math.max(0, 1 - cos * cos));
   elbowAt.copy(toHand).multiplyScalar(UPPER * cos).addScaledVector(pole, UPPER * sin);
   lowerDir.copy(toHand).multiplyScalar(d).sub(elbowAt).normalize();
