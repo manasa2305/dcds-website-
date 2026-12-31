@@ -133,6 +133,63 @@ describe("goodies", () => {
     assert.equal((await issue(w.staff, { ...body, quantity: 2 })).code, "DUPLICATE");
   });
 
+  describe("by scanning a pass", () => {
+    const scan = (who, body) => who.api("POST", `${w.base}/goodies/scan`, body, s.goodieScanResultSchema);
+
+    test("one of the item, once, to whoever holds the pass", async () => {
+      const [p, g] = [await add(), await stock()];
+      const { status, data } = await scan(w.staff, { token: passOf(p.id), goodieId: g.id, requestId: randomUUID() });
+      assert.deepEqual([status, data.outcome, data.present], [200, "ISSUED", false]);
+      assert.deepEqual([data.distribution.participantId, data.distribution.goodieName, data.distribution.quantity, data.distribution.issuedBy], [p.id, g.name, 1, w.staff.name]);
+      assert.equal((await now(g.id)).remaining, 9);
+      assert.deepEqual((await movements(g.id)).at(-1), { movement_type: "DISTRIBUTION", quantity: -1 });
+      assert.deepEqual(await scan(second, { token: passOf(p.id), goodieId: g.id, requestId: randomUUID() }).then((r) => [r.status, r.code]), [409, "LIMIT_REACHED"]);
+      assert.deepEqual((await service.from("attendance").select("id").eq("registration_id", p.id)).data, [], "it checks nobody in");
+      const other = await stock();
+      await w.staff.api("POST", `${w.base}/attendance/scan`, { token: passOf(p.id) });
+      assert.equal((await scan(w.staff, { token: passOf(p.id), goodieId: other.id })).data.present, true);
+    });
+
+    test("a pass that is made up, old or for another event gives nothing out", async () => {
+      const [p, g] = [await add(), await stock()];
+      const elsewhere = await make(w.admin, `${w.otherBase}/participants`, participantInput());
+      const { data: { qr_token } } = await service.from("event_registrations").select("qr_token").eq("id", p.id).single();
+      const real = passOf(p.id);
+      const cases = [["nonsense", "UNKNOWN_CODE"], ["", "UNKNOWN_CODE"], [real.slice(0, -1) + (real.endsWith("0") ? "1" : "0"), "UNKNOWN_CODE"], [passOf(p.id, 2), "EXPIRED_CODE"], [passOf(p.id, -2), "EXPIRED_CODE"], [qr_token, "EXPIRED_CODE"], [passOf(elsewhere.id), "WRONG_EVENT"]];
+      for (const [token, reason] of cases) assert.deepEqual((await scan(w.staff, { token, goodieId: g.id, requestId: randomUUID() })).data, { outcome: "INVALID", reason }, token);
+      assert.equal((await now(g.id)).remaining, 10);
+    });
+
+    test("stock, admin-only items and missing details are refused as at the desk", async () => {
+      const [p, none, special, theirs] = [await add(), await stock({ initialStock: 0 }), await stock({ staffCanIssue: false }), await make(w.admin, `${w.otherBase}/goodies`, goodieInput())];
+      const token = passOf(p.id);
+      assert.equal((await scan(w.staff, { token, goodieId: none.id })).code, "OUT_OF_STOCK");
+      assert.equal((await scan(w.staff, { token, goodieId: special.id })).status, 403);
+      assert.equal((await scan(w.admin, { token, goodieId: special.id })).data.outcome, "ISSUED");
+      assert.equal((await scan(w.staff, { token, goodieId: theirs.id })).status, 404);
+      for (const body of [{ token }, { goodieId: none.id }, { token, goodieId: "x" }]) assert.equal((await scan(w.staff, body)).status, 422);
+    });
+
+    test("asking again after a lost answer gives nothing more, even once the pass is old", async () => {
+      const [p, q, g] = [await add(), await add(), await stock({ maxPerParticipant: 5 })];
+      const requestId = randomUUID();
+      const answers = await Promise.all(Array.from({ length: 6 }, () => scan(w.staff, { token: passOf(p.id), goodieId: g.id, requestId })));
+      assert.equal(new Set(answers.map((a) => a.data.distribution.id)).size, 1);
+      const late = await scan(w.staff, { token: passOf(p.id, 5), goodieId: g.id, requestId });
+      assert.equal(late.data.distribution.id, answers[0].data.distribution.id);
+      assert.equal((await scan(w.staff, { token: passOf(q.id, 5), goodieId: g.id, requestId })).data.reason, "EXPIRED_CODE", "another's old pass");
+      assert.equal((await scan(w.staff, { token: passOf(p.id, 5), goodieId: g.id, requestId: randomUUID() })).data.reason, "EXPIRED_CODE");
+      assert.equal((await now(g.id)).remaining, 9);
+    });
+
+    test("the database refuses people who don't work on the event", async () => {
+      const [p, g, outsider] = [await add(), await stock(), await person("STAFF")];
+      const body = { p_event_id: w.event.id, p_token: passOf(p.id), p_goodie_id: g.id };
+      for (const db of [outsider.db, (await person("PARTICIPANT")).db]) assert.ok((await db.rpc("issue_goodie_by_qr", body)).error);
+      assert.equal((await now(g.id)).remaining, 10);
+    });
+  });
+
   test("the table itself refuses negative stock and mixed events", async () => {
     const [p, g] = [await add(), await stock()];
     assert.equal((await service.from("goodies").update({ available_stock: -1 }).eq("id", g.id)).error?.code, "23514");

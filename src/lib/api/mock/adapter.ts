@@ -119,6 +119,13 @@ const records = (eventId: string) =>
 
 const issuedByRequest = new Map<string, Distribution>();
 
+/** The demo has no portal to show a pass, so a QR code of someone's participant ID stands in for it. */
+function passHolder(eventId: string, token: string): Participant | { outcome: "INVALID"; reason: "UNKNOWN_CODE" | "WRONG_EVENT" } {
+  const person = db().participants.find((p) => p.code === token);
+  if (!person) return { outcome: "INVALID", reason: "UNKNOWN_CODE" };
+  return person.eventId === eventId ? person : { outcome: "INVALID", reason: "WRONG_EVENT" };
+}
+
 export const mockApi: EventOpsApi = {
   getSession: () => reply(me),
 
@@ -193,14 +200,11 @@ export const mockApi: EventOpsApi = {
   listAttendance: (id) => reply(() => records(eventOf(id).id)),
   checkIn: (id, participantId, session) =>
     reply(() => record(eventOf(id), personOf(id, participantId), "MANUAL", session)),
-  /** The demo has no portal to show a pass, so a QR code of someone's participant ID stands in for it. */
   scan: (id, token, session) =>
     reply((): CheckInResult => {
       const event = eventOf(id);
-      const person = db().participants.find((p) => p.code === token);
-      if (!person) return { outcome: "INVALID", reason: "UNKNOWN_CODE" };
-      if (person.eventId !== id) return { outcome: "INVALID", reason: "WRONG_EVENT" };
-      return record(event, person, "QR", session);
+      const found = passHolder(id, token);
+      return "outcome" in found ? found : record(event, found, "QR", session);
     }),
 
   listGoodies: (id) => reply(() => goodiesIn(eventOf(id).id)),
@@ -251,6 +255,11 @@ export const mockApi: EventOpsApi = {
       issuedByRequest.set(input.requestId, issued);
       return issued;
     }),
+  scanGoodie: async (id, { token, ...rest }) => {
+    const found = passHolder(id, token);
+    if ("outcome" in found) return reply(() => found);
+    return { outcome: "ISSUED", distribution: await mockApi.issueGoodie(id, { ...rest, participantId: found.id, quantity: 1 }), present: records(id).some((a) => a.participantId === found.id) };
+  },
   listDistributions: (id) => reply(() => latest(issuedIn(eventOf(id).id), (d) => d.issuedAt)),
 
   getDashboardStats: (id) =>

@@ -93,6 +93,7 @@ export const httpApi: EventOpsApi = {
   updateGoodie: (id, goodieId, input) => patch(proposed.goodie(id, goodieId), s.goodieSchema, input),
   addStock: (id, goodieId, quantity) => post(proposed.goodieStock(id, goodieId), s.goodieSchema, { quantity }),
   issueGoodie: (id, input) => atDesk(agreed.issue(id), s.distributionSchema, input),
+  scanGoodie: (id, input) => atDesk(agreed.scanGoodie(id), s.goodieScanResultSchema, input),
   listDistributions: (id) => get(proposed.distributions(id), z.array(s.distributionSchema)),
 
   getDashboardStats: (id) => get(agreed.dashboardStats(id), s.dashboardStatsSchema),

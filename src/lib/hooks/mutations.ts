@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { getApi } from "@/lib/api";
 import type { EventOpsApi } from "@/lib/api/contract";
-import type { CheckInResult, EventInput, GoodieInput, GoodieUpdate, IssueInput, Participant, ParticipantInput, Session, StaffInput } from "@/types";
+import type { CheckInResult, EventInput, GoodieInput, GoodieScanInput, GoodieUpdate, IssueInput, Participant, ParticipantInput, Session, StaffInput } from "@/types";
 import { keys } from "./queries";
 
 /**
@@ -59,6 +59,7 @@ export const useUpdateGoodie = (eventId: string, goodieId: string) =>
   useChange(about(eventId), (api, input: GoodieUpdate) => api.updateGoodie(eventId, goodieId, input));
 export const useAddStock = (eventId: string, goodieId: string) => useChange(about(eventId), (api, quantity: number) => api.addStock(eventId, goodieId, quantity));
 export const useIssueGoodie = (eventId: string) => useChange(about(eventId), (api, input: IssueInput) => api.issueGoodie(eventId, input));
+export const useScanGoodie = (eventId: string) => useChange(about(eventId), (api, input: GoodieScanInput) => api.scanGoodie(eventId, input), true);
 
 export const useSaveStaff = (staffId?: string) =>
   useChange([keys.staff, keys.session], (api, input: StaffInput) => (staffId ? api.updateStaff(staffId, input) : api.createStaff(input)));

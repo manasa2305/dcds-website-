@@ -133,6 +133,7 @@ A registration ID that isn't in the event is 404. A cancelled registration is 42
 | `PATCH …/goodies/[goodieId]` | Admin | Any part of `GoodieInput` except `initialStock` → `Goodie` |
 | `POST …/goodies/[goodieId]/stock` | Admin | `{ quantity, reason? }` → `Goodie`. Negative takes stock away, for losses and miscounts |
 | `POST …/goodies/issue` | Staff | `{ registrationId, goodieId, quantity, requestId? }` → `Distribution`, 201 |
+| `POST …/goodies/scan` | Staff | `{ token, goodieId, requestId? }` → `{ outcome: "ISSUED", distribution, present }`, or `INVALID` with a `reason` as for attendance. Always one of the item. Limits and stock are refused as for `issue` |
 | `GET …/distribution` | Staff | → `Distribution[]`, latest first. `…/distributions` is the same |
 
 `GoodieInput`: `name` and `initialStock`, and optionally `description`, `maxPerParticipant` (1), `lowStockAt` (0), `staffCanIssue` (true).

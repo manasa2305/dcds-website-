@@ -1,7 +1,7 @@
 "use client";
 
 import { UserRoundSearch } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { messageOf } from "@/lib/api";
 import { useScan } from "@/lib/hooks/mutations";
 import { isSeveral } from "@/lib/utils/sessions";
@@ -12,48 +12,26 @@ import { CheckInOutcome, type Outcome } from "./CheckInOutcome";
 import { EventNotice } from "./EventNotice";
 import { QRScanner } from "./QRScanner";
 import { SessionPicker } from "./SessionPicker";
-
-/** How long the same pass is ignored after the camera last saw it, so holding it up counts once. */
-const SAME_PASS_MS = 3000;
-/** The code on a pass keeps changing. This part says whose it is and stays. */
-const ownerOf = (text: string) => /^EO-[0-9A-F]{32}/.exec(text)?.[0] ?? text;
+import { buzz, usePasses } from "./usePasses";
 
 export function ScannerPage({ event }: { event: OpsEvent }) {
   const scan = useScan(event.id);
   const [result, setResult] = useState<Outcome>();
   const [done, setDone] = useState(0);
   const [session, setSession] = useState<Session>();
-  const last = useRef({ text: "", at: 0, settled: false });
-  const sending = useRef(false);
-
-  const send = async (text: string) => {
-    if (sending.current) return;
-    sending.current = true;
-    let settled = false;
+  const passes = usePasses(async (text) => {
     try {
       const answer = await scan.mutateAsync({ who: text, session });
       setResult(answer);
-      settled = answer.outcome !== "INVALID";
       if (answer.outcome === "CHECKED_IN") setDone((n) => n + 1);
-      navigator.vibrate?.(answer.outcome === "CHECKED_IN" ? 80 : [80, 60, 80, 60, 80]);
+      buzz(answer.outcome === "CHECKED_IN");
+      return answer.outcome !== "INVALID";
     } catch (error) {
       setResult({ outcome: "FAILED", message: messageOf(error) });
-      navigator.vibrate?.([80, 60, 80, 60, 80]);
-    } finally {
-      // Counted from the answer, so a slow network doesn't use up the pause.
-      last.current = { text, at: Date.now(), settled };
-      sending.current = false;
+      buzz(false);
+      return false;
     }
-  };
-
-  const onCode = (text: string) => {
-    if (sending.current) return;
-    const { text: before, at, settled } = last.current;
-    // Somebody checked in who keeps holding up the phone shows a new code, and mustn't be told they were already in.
-    const same = Date.now() - at < SAME_PASS_MS && (text === before || (settled && ownerOf(text) === ownerOf(before)));
-    if (same) last.current.at = Date.now();
-    else void send(text);
-  };
+  });
 
   return (
     <>
@@ -61,15 +39,15 @@ export function ScannerPage({ event }: { event: OpsEvent }) {
         <ButtonLink href="/ops/attendance" variant="secondary"><UserRoundSearch size={18} aria-hidden />Search by name instead</ButtonLink>
       </PageHeader>
       <EventNotice event={event} />
-      <SessionPicker event={event} value={session} onChange={(next) => { setSession(next); setResult(undefined); last.current = { text: "", at: 0, settled: false }; }} />
+      <SessionPicker event={event} value={session} onChange={(next) => { setSession(next); setResult(undefined); passes.forget(); }} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <QRScanner onCode={onCode} busy={scan.isPending} />
+        <QRScanner onCode={passes.onCode} busy={scan.isPending} />
         <div aria-busy={scan.isPending}>
           {result ? (
             <CheckInOutcome
               result={result} several={isSeveral(event)}
               action={
-                result.outcome === "FAILED" ? <Button onClick={() => void send(last.current.text)} pending={scan.isPending && "Checking"}>Try this pass again</Button>
+                result.outcome === "FAILED" ? <Button onClick={passes.again} pending={scan.isPending && "Checking"}>Try this pass again</Button>
                 : result.outcome === "INVALID" ? <ButtonLink href="/ops/attendance">Search by name instead</ButtonLink>
                 : undefined
               }

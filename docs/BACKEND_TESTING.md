@@ -2,6 +2,8 @@
 
 ## Automatic
 
+GitHub runs these tests, with the linter and the type check, on every pull request (`.github/workflows/checks.yml`). By hand:
+
 You need Docker running. Nothing else has to be set up, and no Supabase account is used.
 
 ```bash
@@ -18,7 +20,7 @@ The tests refuse to run against any address that isn't this computer.
 | --- | --- |
 | `access.test.mjs` | 401 on every endpoint; staff refused on every admin endpoint and in other events; cookies and tokens; row level security by calling Supabase directly; changing one's own role; the service-role key not in browser files |
 | `events-participants.test.mjs` | Creating and editing, bad input, duplicates, import, search, pages, more than 1,000 rows, capacity |
-| `desk.test.mjs` | Manual and QR check-in, wrong event, 20 check-ins at once; stock, limits, 30 people at once for 10 items, repeated requests |
+| `desk.test.mjs` | Manual and QR check-in, wrong event, 20 check-ins at once; stock, limits, 30 people at once for 10 items, repeated requests; goodies by scanning a pass |
 | `status.test.mjs` | Events that open and close by their times, to the second; statuses chosen by hand; registration dates |
 | `posters.test.mjs` | Uploading, replacing and removing a poster, who may, and what is refused |
 | `days-passes.test.mjs` | QR passes that change, expire and can't be made up; events of several days, morning and evening attendance |
@@ -27,6 +29,7 @@ The tests refuse to run against any address that isn't this computer.
 | `invitations.test.mjs` | Invitations: who may send, the real email and its link, duplicates, failures, retries, limits |
 | `assistant.test.mjs` | The assistant: figures, lists of people, sent emails, who sees what, nothing personal sent, limits, failures. The AI service is played by the test, so real answers are not tested |
 | `support.test.mjs` | Support tickets: forms, conversation, privacy, files, emails to a real mailbox, administration |
+| `previews.test.mjs` | What WhatsApp and others show when a link is shared |
 | `figures-staff.test.mjs` | Dashboard and report figures, dates in India, audit log, staff accounts |
 
 Answers are checked against Person 1's `src/types/schemas.ts`, so a change that would break a screen fails here.

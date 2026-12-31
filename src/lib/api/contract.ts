@@ -5,6 +5,8 @@ import type {
   Distribution,
   EventInput,
   Goodie,
+  GoodieScanInput,
+  GoodieScanResult,
   GoodieInput,
   GoodieUpdate,
   ImportResult,
@@ -49,6 +51,8 @@ export interface EventOpsApi {
   updateGoodie(eventId: string, goodieId: string, input: GoodieUpdate): Promise<Goodie>;
   addStock(eventId: string, goodieId: string, quantity: number): Promise<Goodie>;
   issueGoodie(eventId: string, input: IssueInput): Promise<Distribution>;
+  /** One of an item, for whoever holds the pass. */
+  scanGoodie(eventId: string, input: GoodieScanInput): Promise<GoodieScanResult>;
   listDistributions(eventId: string): Promise<Distribution[]>;
 
   getDashboardStats(eventId: string): Promise<DashboardStats>;

@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { publicClient } from "@/lib/supabase/server";
 import { camel } from "@/lib/utils/case";
 import { Problem } from "@/lib/utils/errors";
@@ -18,6 +19,17 @@ const contentOf = (id?: string) => call<Content | null>(publicClient(), "public_
 export async function listPublicEvents(): Promise<p.PublicEvents> {
   const [events, general] = await Promise.all([eventsOf(), contentOf()]);
   return { events, announcements: shape(p.publicAnnouncementSchema, general?.announcements ?? []).slice(0, 5) };
+}
+
+/** Just the event, for the preview of a link. Nothing there is a problem worth failing a page for. */
+export async function findPublicEvent(id: string): Promise<p.PublicEvent | undefined> {
+  if (!z.guid().safeParse(id).success) return undefined;
+  try {
+    return (await eventsOf(id))[0];
+  } catch (error) {
+    if (!(error instanceof Problem)) console.error("Reading an event for its link preview failed:", error);
+    return undefined;
+  }
 }
 
 export async function getPublicEvent(eventId: string): Promise<p.PublicEventPage> {
