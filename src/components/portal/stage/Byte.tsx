@@ -173,50 +173,49 @@ function faceMaterial() {
 
 /* ---------- Poses ---------- */
 
-/** palm: how far the wrist turns the palm from facing ahead towards the body. */
-type Arm = { lift: number; out: number; bend: number; fold: number; twist: number; palm: number };
-const rest: Arm = { lift: 0.06, out: 0.17, bend: 0.32, fold: 0, twist: 0, palm: 0.9 };
+type Arm = { lift: number; out: number; bend: number; fold: number; twist: number };
+const rest: Arm = { lift: 0.06, out: 0.17, bend: 0.32, fold: 0, twist: 0 };
 /** near: the arm on the viewer's left. far: the viewer's right. */
 const POSES: Record<Pose, { near: Arm; far: Arm; nod: number; lean: number; tiltHead: number }> = {
   idle: { near: rest, far: rest, nod: 0, lean: 0, tiltHead: 0 },
   present: {
-    near: { lift: 0.55, out: 0.62, bend: 0.55, fold: 0.25, twist: 0.4, palm: 0.9 },
+    near: { lift: 0.55, out: 0.62, bend: 0.55, fold: 0.25, twist: 0.4 },
     far: rest,
     nod: 0.03,
     lean: 0.03,
     tiltHead: 0.05,
   },
   think: {
-    near: { lift: 0.62, out: 0.12, bend: 1.72, fold: -0.42, twist: 0, palm: 0.9 },
-    far: { lift: 0.42, out: 0.16, bend: 1.3, fold: -0.95, twist: 0, palm: 0.9 },
+    near: { lift: 0.62, out: 0.12, bend: 1.72, fold: -0.42, twist: 0 },
+    far: { lift: 0.42, out: 0.16, bend: 1.3, fold: -0.95, twist: 0 },
     nod: 0.1,
     lean: 0,
     tiltHead: -0.13,
   },
   scan: {
-    near: { lift: 0.5, out: 0.3, bend: 1.05, fold: 0, twist: 0, palm: 0.9 },
-    far: { lift: 0.5, out: 0.3, bend: 1.05, fold: 0, twist: 0, palm: 0.9 },
+    near: { lift: 0.5, out: 0.3, bend: 1.05, fold: 0, twist: 0 },
+    far: { lift: 0.5, out: 0.3, bend: 1.05, fold: 0, twist: 0 },
     nod: 0.08,
     lean: 0.06,
     tiltHead: 0,
   },
   hold: {
-    near: { lift: 0.25, out: 0.62, bend: 1.0, fold: 0.3, twist: -0.35, palm: 0.9 },
+    near: { lift: 0.25, out: 0.62, bend: 1.0, fold: 0.3, twist: -0.35 },
     far: rest,
     nod: 0.06,
     lean: 0.02,
     tiltHead: 0.06,
   },
   celebrate: {
-    near: { lift: 0, out: 2.45, bend: 0, fold: 0.35, twist: 0, palm: 0 },
-    far: { lift: 0, out: 2.45, bend: 0, fold: 0.35, twist: 0, palm: 0 },
+    near: { lift: 0, out: 2.45, bend: 0, fold: 0.35, twist: 0 },
+    far: { lift: 0, out: 2.45, bend: 0, fold: 0.35, twist: 0 },
     nod: -0.12,
     lean: -0.05,
     tiltHead: 0,
   },
   wave: {
     near: rest,
-    far: { lift: 0.3, out: 0.38, bend: 0.25, fold: 2.3, twist: 0, palm: 0 },
+    far: { lift: 0.3, out: 0.38, bend: 0.25, fold: 2.3, twist: 0 },
     nod: -0.03,
     lean: 0,
     tiltHead: 0.11,
@@ -297,7 +296,7 @@ function Finger({ kit, x, y = -0.072, z = 0, spread = 0, curl = 0.25, size = 1 }
   );
 }
 
-function ArmRig({ kit, wear, side, shoulder, elbow, wrist }: { kit: Kit; wear: HoodieKit; side: 1 | -1; shoulder: RefObject<THREE.Group | null>; elbow: RefObject<THREE.Group | null>; wrist: RefObject<THREE.Group | null> }) {
+function ArmRig({ kit, wear, side, shoulder, elbow }: { kit: Kit; wear: HoodieKit; side: 1 | -1; shoulder: RefObject<THREE.Group | null>; elbow: RefObject<THREE.Group | null> }) {
   return (
     <group position={[side * 0.6, 0.3, 0]}>
       <mesh geometry={kit.sphere} material={kit.joint} position={[-side * 0.09, 0, 0]} scale={0.115} userData={under} />
@@ -313,13 +312,12 @@ function ArmRig({ kit, wear, side, shoulder, elbow, wrist }: { kit: Kit; wear: H
           <mesh geometry={kit.forearm} material={kit.ceramic} position={[0, -0.02, 0]} userData={under} castShadow receiveShadow />
           <mesh geometry={kit.ring} material={kit.silver} position={[0, -0.482, 0]} rotation={[Math.PI / 2, 0, 0]} scale={0.062} />
           <mesh geometry={kit.sphere} material={kit.joint} position={[0, -0.52, 0]} scale={0.046} />
-          <group ref={wrist} position={[0, -0.62, 0]} rotation={[0, -side * rest.palm, 0]} scale={1.25}>
+          <group position={[0, -0.62, 0]} rotation={[0, -side * 0.9, 0]} scale={1.25}>
             <mesh geometry={kit.palm} material={kit.ceramic} castShadow />
             {[-0.047, -0.016, 0.016, 0.047].map((x, i) => (
               <Finger key={x} kit={kit} x={x} spread={x * 2.2} curl={0.2 + i * 0.02} size={i === 0 || i === 3 ? 0.88 : 1} />
             ))}
-            {/* With the palms ahead and the hands hanging, thumbs point away from the body. */}
-            <group position={[side * 0.052, 0.025, 0.012]} rotation={[-0.25, 0, side * 0.75]}>
+            <group position={[-side * 0.052, 0.025, 0.012]} rotation={[-0.25, 0, -side * 0.75]}>
               <Finger kit={kit} x={0} y={0} curl={0.16} size={0.95} />
             </group>
           </group>
@@ -427,8 +425,6 @@ export function Byte() {
   const nearElbow = useRef<THREE.Group>(null);
   const farShoulder = useRef<THREE.Group>(null);
   const farElbow = useRef<THREE.Group>(null);
-  const nearWrist = useRef<THREE.Group>(null);
-  const farWrist = useRef<THREE.Group>(null);
   const collar = useRef<THREE.Mesh>(null);
   const mind = useRef({
     near: { ...rest },
@@ -586,7 +582,7 @@ export function Byte() {
 
     const pose = POSES[s.pose];
     for (const side of ["near", "far"] as const) {
-      for (const key of ["lift", "out", "bend", "fold", "twist", "palm"] as const) {
+      for (const key of ["lift", "out", "bend", "fold", "twist"] as const) {
         m[side][key] = damp(m[side][key], pose[side][key], rate, dt);
       }
     }
@@ -613,15 +609,14 @@ export function Byte() {
     neck.current.rotation.set(m.nod - lookY * 0.24, lookX * 0.46 - s.turn * 0.35 + m.glance - Math.sin(turned) * 0.5, m.tiltHead - lookX * 0.05);
 
     const pair = [
-      [m.near, nearShoulder.current, nearElbow.current, nearWrist.current, -1],
-      [m.far, farShoulder.current, farElbow.current, farWrist.current, 1],
+      [m.near, nearShoulder.current, nearElbow.current, -1],
+      [m.far, farShoulder.current, farElbow.current, 1],
     ] as const;
-    for (const [arm, shoulder, elbow, wrist, side] of pair) {
-      if (!shoulder || !elbow || !wrist) continue;
+    for (const [arm, shoulder, elbow, side] of pair) {
+      if (!shoulder || !elbow) continue;
       const sway = breath * 0.018 * side;
       shoulder.rotation.set(-arm.lift, side * arm.twist, side * (arm.out + cheer * 0.1) + sway);
       elbow.rotation.set(-arm.bend, 0, side * (arm.fold + (side > 0 ? wave : 0)));
-      wrist.rotation.y = -side * arm.palm;
     }
 
     // Hood: wait, reach for its edge, carry it over, let go.
@@ -693,8 +688,8 @@ export function Byte() {
           <mesh geometry={kit.chest} material={kit.ceramic} userData={under} castShadow receiveShadow />
           <mesh geometry={kit.breastplate} material={kit.joint} userData={under} />
           <mesh geometry={kit.emblemPanel} material={kit.emblem} userData={under} />
-          <ArmRig kit={kit} wear={wear} side={-1} shoulder={nearShoulder} elbow={nearElbow} wrist={nearWrist} />
-          <ArmRig kit={kit} wear={wear} side={1} shoulder={farShoulder} elbow={farElbow} wrist={farWrist} />
+          <ArmRig kit={kit} wear={wear} side={-1} shoulder={nearShoulder} elbow={nearElbow} />
+          <ArmRig kit={kit} wear={wear} side={1} shoulder={farShoulder} elbow={farElbow} />
 
           <mesh geometry={kit.disc} material={kit.joint} position={[0, 0.58, 0]} scale={[0.112, 0.2, 0.112]} />
           {[0.555, 0.6, 0.645].map((y) => (
