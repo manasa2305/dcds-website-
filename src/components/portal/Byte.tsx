@@ -17,7 +17,7 @@ export function ByteStill({ pose, className }: { pose: Pose; className?: string 
  * Byte, the society's robot, as large as the place it is given. The 3D is fetched after the page has loaded, so nothing waits for it.
  * `facing` turns it towards what it stands beside, in radians: less than 0 is to the left.
  */
-export function Byte({ pose = "idle", facing = -0.12, greets = true, hint, className }: { pose?: Pose; facing?: number; greets?: boolean; /** Says that it can be turned round. */ hint?: boolean; className?: string }) {
+export function Byte({ pose = "idle", facing = -0.12, greets = true, edge, hint, className }: { pose?: Pose; facing?: number; greets?: boolean; /** Only for ByteHolding. */ edge?: number; /** Says that it can be turned round. */ hint?: boolean; className?: string }) {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const robot = useRef<Robot>(undefined);
@@ -36,7 +36,7 @@ export function Byte({ pose = "idle", facing = -0.12, greets = true, hint, class
       try {
         const { startByte } = await import("@/three/byte");
         if (gone || !host.current || !canvas.current) return;
-        robot.current = startByte(host.current, canvas.current, { pose: wanted.current, facing, greets, onReady: () => setLive(true) });
+        robot.current = startByte(host.current, canvas.current, { pose: wanted.current, facing, greets, edge, onReady: () => setLive(true) });
       } catch {
         // The picture stays.
       }
@@ -49,7 +49,7 @@ export function Byte({ pose = "idle", facing = -0.12, greets = true, hint, class
       robot.current?.stop();
       robot.current = undefined;
     };
-  }, [facing, greets]);
+  }, [facing, greets, edge]);
 
   return (
     <div className={cx("relative", className)}>
@@ -58,6 +58,21 @@ export function Byte({ pose = "idle", facing = -0.12, greets = true, hint, class
         <canvas ref={canvas} className={cx("absolute inset-0 size-full transition-opacity duration-300", !live && "opacity-0")} />
       </div>
       {hint && live && <button type="button" onClick={() => robot.current?.flip()} className="absolute inset-x-0 bottom-0 mx-auto w-fit rounded-full px-4 py-2 text-sm hover:underline">Drag to turn Byte</button>}
+    </div>
+  );
+}
+
+/** How far down its place Byte's hands are. The picture public/byte/hold.webp has them there too. */
+const EDGE = 0.41;
+
+/**
+ * Byte behind the card that follows, holding its top edge and looking over it. For a place that ends exactly where the card starts.
+ * Its fingers lie over the card, which stays usable under them. `className` sets the size, as a square.
+ */
+export function ByteHolding({ className }: { className: string }) {
+  return (
+    <div className={cx("pointer-events-none absolute top-full z-10 aspect-square", className)} style={{ translate: `0 ${-EDGE * 100}%` }}>
+      <Byte pose="hold" facing={0} greets={false} edge={EDGE} className="size-full" />
     </div>
   );
 }
