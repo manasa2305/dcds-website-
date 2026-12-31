@@ -23,7 +23,7 @@ const endpoints = (base, p, g) => [
   ["POST", `${base}/participants/import`, false, { participants: [participantInput()] }],
   ["GET", `${base}/attendance`, true], ["POST", `${base}/attendance/check-in`, true, { registrationId: p.id }], ["POST", `${base}/attendance/scan`, true, { qrToken: "nonsense" }],
   ["GET", `${base}/goodies`, true], ["POST", `${base}/goodies`, false, goodieInput()], ["PATCH", `${base}/goodies/${g.id}`, false, { lowStockAt: 1 }],
-  ["POST", `${base}/goodies/${g.id}/stock`, false, { quantity: 1 }], ["POST", `${base}/goodies/issue`, true, { registrationId: p.id, goodieId: g.id, quantity: 1 }],
+  ["POST", `${base}/goodies/${g.id}/stock`, false, { quantity: 1 }], ["POST", `${base}/goodies/issue`, true, { registrationId: p.id, goodieId: g.id, quantity: 1 }], ["POST", `${base}/goodies/scan`, true, { token: "nonsense", goodieId: g.id }],
   ["GET", `${base}/distribution`, true], ["GET", `${base}/distributions`, true], ["GET", `${base}/reports`, true],
   ["GET", `/api/dashboard/stats?eventId=${base.split("/").pop()}`, true],
 ];

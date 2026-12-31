@@ -94,11 +94,14 @@ export const attendanceRecordSchema = checkInSchema.extend({
   participantCode: z.string(),
 });
 
+/** Why a scanned pass doesn't count. */
+const invalidPass = z.object({ outcome: z.literal("INVALID"), reason: z.enum(["UNKNOWN_CODE", "WRONG_EVENT", "EXPIRED_CODE"]) });
+
 /** Not finding a person is an ordinary outcome at a door, so it is a result and not an HTTP error. */
 export const checkInResultSchema = z.discriminatedUnion("outcome", [
   z.object({ outcome: z.literal("CHECKED_IN"), session: sessionSchema, participant: participantSchema }),
   z.object({ outcome: z.literal("ALREADY_CHECKED_IN"), session: sessionSchema, participant: participantSchema }),
-  z.object({ outcome: z.literal("INVALID"), reason: z.enum(["UNKNOWN_CODE", "WRONG_EVENT", "EXPIRED_CODE"]) }),
+  invalidPass,
 ]);
 
 export const goodieSchema = z.object({
@@ -132,6 +135,12 @@ export const distributionSchema = z.object({
   issuedBy: z.string(),
   issuedAt: instant,
 });
+
+/** What came of scanning a pass for an item. `present` is false when they were never checked in. */
+export const goodieScanResultSchema = z.discriminatedUnion("outcome", [
+  z.object({ outcome: z.literal("ISSUED"), distribution: distributionSchema, present: z.boolean() }),
+  invalidPass,
+]);
 
 export const activitySchema = z.object({ id, at: instant, text: z.string(), by: z.string() });
 

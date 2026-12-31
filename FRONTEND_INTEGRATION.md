@@ -81,6 +81,7 @@ From the project brief. `[id]` is the event.
 | `POST /api/events/[id]/attendance/scan` | `{ token }` | `CheckInResult`, stored as `QR` |
 | `GET /api/events/[id]/goodies` | | `Goodie[]` |
 | `POST /api/events/[id]/goodies` | `GoodieInput` | `Goodie` |
+| `POST /api/events/[id]/goodies/scan` | `{ token, goodieId, requestId }` | `GoodieScanResult`: one of the item for whoever holds the pass |
 | `POST /api/events/[id]/goodies/issue` | `{ participantId, goodieId, quantity, requestId }` | `Distribution` |
 | `GET /api/events/[id]/reports?date&goodieId&attendance` | | `Report` |
 | `GET /api/dashboard/stats?eventId=` | | `DashboardStats` |

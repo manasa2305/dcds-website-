@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { hasRegistration, missing, registrationRef } from "./attendance";
+import { hasRegistration, missing, registrationRef, tokenText } from "./attendance";
 import { longText, optional, text, uuid, whole } from "./common";
 
 const settings = z.object({
@@ -25,3 +25,6 @@ export const goodieIssue = registrationRef
   .extend({ goodieId: uuid, quantity: whole(1).default(1), requestId: uuid.optional() })
   .refine(hasRegistration, missing)
   .transform(({ registrationId, participantId, ...rest }) => ({ ...rest, registrationId: (registrationId ?? participantId) as string }));
+
+/** A pass held up to the camera, and the item it is for. Always one of it. */
+export const goodieScan = z.object({ token: tokenText, goodieId: uuid, requestId: uuid.optional() });

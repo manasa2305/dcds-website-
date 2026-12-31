@@ -18,6 +18,7 @@ PostgreSQL on Supabase. The migrations in `supabase/migrations` are the source o
 | `20270102000100_faster_imports` | An index, so an import looks people up instead of comparing each one with everybody |
 | `20270103000100_status_by_time` | Events that open and close by their own times. `events.status` and `portal_status` may be `AUTO`; read `event_details` and `portal_events` for the status of this moment |
 | `20270104000100_event_posters` | The public `event-posters` bucket. `banner_url` may also be `/posters/...`, a poster uploaded here |
+| `20270105000100_goodies_by_pass` | Handing out goodies by scanning a pass. Until it is applied every scan there fails, and everything else works |
 
 ## Tables
 
@@ -88,7 +89,7 @@ Called with `rpc`, by signed-in people only.
 | `register_participant`, `import_participants`, `update_registration`, `remove_registration` | Admin |
 | `create_goodie`, `update_goodie`, `adjust_stock` | Admin |
 | `set_staff` | Admin |
-| `check_in`, `check_in_by_qr`, `issue_goodie` | Assigned staff, admin |
+| `check_in`, `check_in_by_qr`, `issue_goodie`, `issue_goodie_by_qr` | Assigned staff, admin |
 | `my_pass` | The participant, for their own |
 | `event_stats`, `overall_stats` | Anyone, counting only what they may read |
 

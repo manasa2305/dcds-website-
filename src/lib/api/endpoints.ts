@@ -13,6 +13,7 @@ export const agreed = {
   scan: (eventId: string) => `${event(eventId)}/attendance/scan`,
   goodies: (eventId: string) => `${event(eventId)}/goodies`,
   issue: (eventId: string) => `${event(eventId)}/goodies/issue`,
+  scanGoodie: (eventId: string) => `${event(eventId)}/goodies/scan`,
   report: (eventId: string, filter: ReportFilter) => {
     const query = new URLSearchParams(Object.entries(filter).filter((entry): entry is [string, string] => Boolean(entry[1])));
     return `${event(eventId)}/reports${query.size ? `?${query}` : ""}`;

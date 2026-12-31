@@ -13,6 +13,7 @@ export type Goodie = z.infer<typeof s.goodieSchema>;
 export type Session = z.infer<typeof s.sessionSchema>;
 export type CheckIn = z.infer<typeof s.checkInSchema>;
 export type Distribution = z.infer<typeof s.distributionSchema>;
+export type GoodieScanResult = z.infer<typeof s.goodieScanResultSchema>;
 export type Activity = z.infer<typeof s.activitySchema>;
 export type DashboardStats = z.infer<typeof s.dashboardStatsSchema>;
 export type Report = z.infer<typeof s.reportSchema>;
@@ -33,6 +34,8 @@ export type IssueInput = {
   /** New for every deliberate issue and the same on a retry, so the backend can ignore repeats. */
   requestId: string;
 };
+/** `token` is the scanned text, unchanged. */
+export type GoodieScanInput = Pick<IssueInput, "goodieId" | "requestId"> & { token: string };
 export type StaffInput = Pick<StaffMember, "name" | "email" | "role" | "assignedEventIds" | "announcementEventIds"> & {
   /** Only sent, never answered. Left out: unchanged. */
   password?: string;

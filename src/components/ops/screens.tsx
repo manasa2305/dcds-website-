@@ -5,6 +5,7 @@ import { AttendancePage } from "./attendance/AttendancePage";
 import { ScannerPage } from "./attendance/ScannerPage";
 import { Overview } from "./dashboard/Overview";
 import { DistributionPage } from "./distribution/DistributionPage";
+import { GoodieScannerPage } from "./distribution/GoodieScannerPage";
 import { GoodiesPage } from "./goodies/GoodiesPage";
 import { EventGate } from "./layout/EventGate";
 import { ParticipantsPage } from "./participants/ParticipantsPage";
@@ -16,6 +17,7 @@ export const AttendanceScreen = () => <EventGate>{(event) => <AttendancePage eve
 export const ScannerScreen = () => <EventGate>{(event) => <ScannerPage event={event} />}</EventGate>;
 export const GoodiesScreen = () => <EventGate>{(event) => <GoodiesPage event={event} />}</EventGate>;
 export const DistributionScreen = () => <EventGate>{(event) => <DistributionPage event={event} />}</EventGate>;
+export const GoodieScannerScreen = () => <EventGate>{(event) => <GoodieScannerPage event={event} />}</EventGate>;
 export const ReportsScreen = () => <EventGate>{(event) => <ReportsPage event={event} />}</EventGate>;
 
 export function ParticipantsScreen() {

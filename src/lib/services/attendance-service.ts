@@ -26,11 +26,14 @@ export async function attendanceSummary(db: SupabaseClient, eventId: string) {
   return { registered, present, pending: registered - present, attendancePercentage: percent(present, registered) };
 }
 
+/** Why a pass doesn't count. */
+export const refusals = { WRONG_EVENT: "This pass is for another event.", EXPIRED_CODE: "This code has expired.", UNKNOWN_CODE: "This isn't a valid pass." };
+
 type Answer = { outcome: "CHECKED_IN" | "ALREADY_CHECKED_IN"; session: Session; registration: RegistrationRow } | Extract<CheckInResult, { outcome: "INVALID" }>;
 
 function explain(answer: Answer): { result: CheckInResult; message: string } {
   if (answer.outcome === "INVALID")
-    return { result: answer, message: { WRONG_EVENT: "This pass is for another event.", EXPIRED_CODE: "This code has expired.", UNKNOWN_CODE: "This isn't a valid pass." }[answer.reason] };
+    return { result: answer, message: refusals[answer.reason] };
   const participant = toParticipant(answer.registration);
   return { result: { outcome: answer.outcome, session: answer.session, participant }, message: answer.outcome === "CHECKED_IN" ? `${participant.name} is checked in.` : `${participant.name} was already checked in.` };
 }
