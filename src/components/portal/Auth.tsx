@@ -56,7 +56,7 @@ export function LoginScreen({ side }: { side: keyof typeof sides }) {
   const ready = useReady();
   const { errors, failure, pending, formProps } = useForm(signInForm, ({ email, password }) => signIn(side, email, password, safeNext(query.get("next"))));
   return (
-    <Frame title={text.title} line={text.line} demo={side === "organiser"}>
+    <Frame title={text.title} line={text.line} demo={side === "organiser"} puzzled={Boolean(failure)}>
       {isMock ? <DemoSignIn /> : (
         <>
           <p className="mt-2 text-muted">{text.about}</p>

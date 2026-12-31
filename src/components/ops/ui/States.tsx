@@ -3,9 +3,10 @@ import { messageOf } from "@/lib/api";
 import { cx } from "@/lib/utils/cx";
 import { Button } from "./Button";
 
-export function Empty({ title, children, action, className }: { title: string; children?: ReactNode; action?: ReactNode; className?: string }) {
+export function Empty({ title, children, action, picture, className }: { title: string; children?: ReactNode; action?: ReactNode; /** For pages with nothing else on them. */ picture?: ReactNode; className?: string }) {
   return (
-    <div className={cx("m-6", className)}>
+    <div className={cx("m-6", Boolean(picture) && "flex flex-wrap items-center gap-x-8 gap-y-4", className)}>
+      {picture && <div className="size-36 shrink-0 sm:size-44">{picture}</div>}
       <div className="max-w-[60ch] border-l-2 border-current py-1 pl-5">
         <p className="text-lg font-medium">{title}</p>
         {children && <div className="mt-1 text-muted">{children}</div>}

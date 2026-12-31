@@ -13,6 +13,7 @@ import { SearchInput } from "../../ops/ui/Input";
 import { Select } from "../../ops/ui/Select";
 import { Empty, Loaded } from "../../ops/ui/States";
 import { Table, type Column } from "../../ops/ui/Table";
+import { ByteStill } from "../Byte";
 import { statusOptions, TicketBadge } from "./shared";
 
 const columns: Column<Ticket>[] = [
@@ -77,7 +78,7 @@ export function MyTickets() {
       <Card flush className="[&>div]:pt-0!">
         <Loaded query={query}>
           {(all) => {
-            if (!all.length) return <Empty title="You haven't sent a ticket yet." action={<ButtonLink size="sm" href="/portal/support">Get help</ButtonLink>} />;
+            if (!all.length) return <Empty picture={<ByteStill pose="wave" />} title="You haven't sent a ticket yet." action={<ButtonLink size="sm" href="/portal/support">Get help</ButtonLink>} />;
             const shown = all.filter((t) => (!status || t.status === status) && (!category || t.categoryId === category) && `${t.ticketNumber} ${t.subject}`.toLowerCase().includes(wanted)).sort((a, b) => Date.parse(b[sort]) - Date.parse(a[sort]));
             return (
               <>
