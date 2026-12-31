@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Hubot_Sans, Mona_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/ops/layout/Providers";
-import { Stage } from "@/components/portal/stage/Stage";
 import "../(ops)/ops.css";
 
 // Not preloaded, for the reason given in the other layout.
@@ -22,7 +21,6 @@ export default function PortalRootLayout({ children }: { children: ReactNode }) 
     <html lang="en" className={`${hubot.variable} ${mona.variable}`}>
       <body>
         <Providers>{children}</Providers>
-        <Stage />
       </body>
     </html>
   );

@@ -105,31 +105,7 @@ Keep that effect to this one place, and the sign-in page's still version.
 - Only in answer to something: hover, a window opening, the gauge filling.
 - `prefers-reduced-motion` turns all of it off.
 
-Left out on purpose: the 3D canvas, the robot (except on the participants' side), the intro, smooth scrolling, films and the custom cursor.
-
-## The participants' side
-
-The public pages and the participant portal use the tokens above, with the website's live 3D behind the
-words. The styles are in `src/components/portal/portal.css`, all under `.portal`, so EventOps isn't affected.
-
-One canvas (`portal/stage/Stage.tsx`, in the portal's layout) lies behind every page. A page puts an empty
-`<Slot config={...} />` where 3D belongs, and the canvas follows it. Its robot and lines come from the DSCS
-website's `src/three`, without the opening film, the team page and the showcase.
-
-| Motion | Where |
-| --- | --- |
-| Byte puts itself together, once per visit | Public page |
-| The logo leaves the hoodie and opens into rings, with the scroll | Public page |
-| Byte follows the pointer and can be dragged round | Wherever it is |
-| Byte turns its back while a password is typed | Login, reset and invitation |
-| The logo's lines become a flag, helix, shield, signal or band, by the event's name | Events without a picture |
-| Titles widen, rings turn with the scroll, pictures open like an iris | All pages |
-| A ticket is printed as it opens, and a line crosses each new code | Ticket |
-| Signals run up into the logo | Footer |
-
-- three.js is fetched only once a slot comes near the screen. A phone gets none on the dashboard, tickets or login.
-- With reduced motion everything stands still. Without WebGL, or with data saver, `stage/byte.webp` takes Byte's place.
-- A slot is never the only way something is said. Words that share its place need `relative z-[2]`.
+Left out on purpose: the 3D canvas, the robot, the intro, smooth scrolling, films and the custom cursor.
 
 ## Breakpoints
 

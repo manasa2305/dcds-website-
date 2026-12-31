@@ -2,7 +2,7 @@
  * The DSCS logo: a fingerprint whose lines rise to the top as a circuit.
  *
  * Copied from the DSCS website (src/lib/mark.ts) so both draw exactly the same
- * shape; its print helpers are left out. Lines are polylines with y up.
+ * shape; its print and 3D helpers are left out. Lines are polylines with y up.
  */
 export type Point = [number, number];
 export type Ridge = {
@@ -162,26 +162,6 @@ export function fingerprint(options: Partial<Options> = {}): Ridge[] {
     } else ridges.push({ points: at === "start" ? line.reverse() : line, pad: at !== undefined });
   });
   return ridges;
-}
-
-/** A piece of line number `line`, from one share of its length to another. */
-export type Strand = Ridge & { line: number; from: number; to: number };
-
-/** The logo as exactly `count` lines, for shapes that need that many. Its lines are cut into pieces that overlap, so no joint shows. */
-export function strands(count: number): Strand[] {
-  const lines = fingerprint().map((ridge) => ({ ...ridge, length: lengthOf(ridge.points), pieces: 1 }));
-  for (let n = lines.length; n < count; n++) lines.reduce((a, b) => (b.length / b.pieces > a.length / a.pieces ? b : a)).pieces++;
-  return lines.flatMap(({ points, pad, pieces }, line) => {
-    const out: Strand[] = [];
-    let rest = points;
-    for (let left = pieces; left > 1; left--) {
-      const [piece, after] = cut(rest, 1 / left, -0.1);
-      out.push({ points: piece, pad: false, line, from: (pieces - left) / pieces, to: (pieces - left + 1) / pieces });
-      rest = after;
-    }
-    out.push({ points: rest, pad, line, from: 1 - 1 / pieces, to: 1 });
-    return out;
-  });
 }
 
 export const lengthOf = (points: Point[]) => points.reduce((sum, p, i) => (i ? sum + Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]) : 0), 0);
